@@ -1,0 +1,11 @@
+{
+  "name": "Zevar Studio",
+  "short_name": "Zevar",
+  "description": "Catalogue photos of your jewellery from one phone photo.",
+  "start_url": "/studio",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#faf5ea",
+  "theme_color": "#4a0e25",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

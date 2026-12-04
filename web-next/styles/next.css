@@ -1,0 +1,23 @@
+/* Additions for the Next.js port: things the static site did with prompt()/confirm() or did not have. */
+.dialog-body form { display: grid; gap: 1rem; }
+.dialog-wide { width: min(100% - 2rem, 34rem); }
+.copybox { width: 100%; padding: 0.6rem 0.8rem; background: var(--pearl); border: 1.5px solid var(--line); border-radius: var(--radius); font: 0.85rem/1.4 ui-monospace, Consolas, monospace; word-break: break-all; user-select: all; }
+.account { display: grid; gap: 2.4rem; max-width: 34rem; }
+.account section { display: grid; gap: 1rem; }
+.account h2 { font-size: var(--t-xl); }
+.danger-zone { border-top: 1px solid var(--line); padding-top: 1.6rem; }
+.btn.danger { --bg: var(--danger); --bd: var(--danger); --fg: #fff; }
+.btn.danger:hover { --bg: #7d1223; --bd: #7d1223; }
+.btn.ghost.danger-text { --fg: var(--danger); }
+.pack-card .pick-note { color: var(--muted); font-size: var(--t-s); }
+.orders-list { margin: 0; padding: 0; list-style: none; }
+.gallery .thumb:focus-visible { box-shadow: var(--focus); }
+.pill-link { text-decoration: none; }
+.check { display: flex; gap: 0.6rem; align-items: center; }
+.check input { width: 1.1rem; height: 1.1rem; min-height: 0; }
+.inline-note { font-size: var(--t-s); color: var(--muted); }
+.maintenance { background: #fff3cd; color: #5a3d00; padding: 0.7rem 1rem; border-radius: var(--radius); font-size: var(--t-s); font-weight: 500; margin-bottom: 1.4rem; }
+.field input[type="checkbox"] { width: auto; min-height: 0; }
+/* Admin has eight sections: let the bar wrap on narrow screens instead of overflowing. */
+.views { flex-wrap: wrap; }
+.views a { white-space: nowrap; }

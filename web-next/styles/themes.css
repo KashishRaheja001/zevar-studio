@@ -1,0 +1,136 @@
+/* Alternative looks. The default "Royal" look lives in site.css (:root). Each block below re-points the same tokens, so
+   every page (landing, studio, admin) restyles at once. Pick one with <html data-theme="pearl|blush|emerald">,
+   the picker on the landing page, or ?theme=pearl in the address. Contrast of every text/background pair was checked
+   (WCAG AA or better). Fonts are loaded on demand by js/theme.js. */
+
+/* ---------- PEARL: modern, cool and light. Soft white, sapphire ink, rounded shapes ---------- */
+:root[data-theme="pearl"] {
+  --night: #0f1420;  --wine: #172c57;
+  --accent: #22407a;  --accent-deep: #172c57;
+  --gold: #8fa6d8;  --gold-bright: #cfdcff;  --gold-deep: #3a5ca8;
+  --ivory: #f6f7f9;  --champagne: #eceff4;  --pearl: #ffffff;
+  --ink: #151a23;  --muted: #566072;  --line: #dde1e8;
+  --gold-gradient: linear-gradient(135deg, #2c4f94 0%, #1d3668 100%);
+  --display: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display-ls: -0.005em;  --wm-tt: none;  --wm-ls: 0;  --wm-size: 1.75rem;
+  --radius: 10px;  --radius-lg: 18px;
+  --arch: 30px;  --arch-in: 22px;  --arch-img: 14px;
+  --on-accent: #fff;  --on-gold: #fff;  --hover-tint: rgba(21, 26, 35, 0.06);
+  --promo-bg: #172c57;  --promo-fg: #fff;
+  --chrome: #eceff4;  --on-chrome: #172c57;  --on-chrome-soft: #3d4757;  --chrome-line: #dde1e8;
+  --hero-bg: linear-gradient(160deg, #ffffff 0%, #eef2f9 55%, #e4eaf5 100%);
+  --deep-bg-1: linear-gradient(180deg, #eef2f9 0%, #e4eaf5 100%);
+  --deep-bg-2: linear-gradient(180deg, #e4eaf5 0%, #eef2f9 100%);
+  --on-deep: #151a23;  --on-deep-soft: #3d4757;
+  --deep-accent: #22407a;  --deep-accent-bd: #8fa6d8;  --deep-line: rgba(34, 64, 122, 0.22);
+  --deep-hover-fg: #fff;  --deep-btn-hover: #172c57;  --popular-bg: rgba(34, 64, 122, 0.07);
+  --hero-ring: #fff;
+  --frame-bg: #fff;  --frame-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 30px 60px rgba(23, 44, 87, 0.16);
+  --rail-btn-bg: #fff;
+  --photo-scrim: rgba(15, 20, 32, 0.9);  --on-photo: #fff;  --on-photo-accent: #cfdcff;
+  --closing-scrim: linear-gradient(90deg, rgba(15, 20, 32, 0.9) 0%, rgba(23, 44, 87, 0.72) 55%, rgba(15, 20, 32, 0.35) 100%);
+  --bar-bg: #ffffff;  --bar-border: #dde1e8;  --on-bar: #151a23;  --on-bar-soft: #566072;
+  --bar-accent: #22407a;  --on-bar-accent: #fff;  --bar-line: #cfd6e2;  --bar-hover: rgba(21, 26, 35, 0.06);
+  --chip-bg: #22407a;  --chip-fg: #fff;
+  --scrim-solid: rgba(15, 20, 32, 0.8);
+}
+
+/* ---------- BLUSH: soft, warm and feminine. Rose gold on cream, plum text ---------- */
+:root[data-theme="blush"] {
+  --night: #2a1a20;  --wine: #7a1f3b;
+  --accent: #a1304f;  --accent-deep: #7a1f3b;
+  --gold: #c98b7b;  --gold-bright: #f0c5b8;  --gold-deep: #9a4f3f;
+  --ivory: #fdf6f3;  --champagne: #f9e9e4;  --pearl: #fffdfc;
+  --ink: #2a1a20;  --muted: #6b525a;  --line: #ecd5ce;
+  --gold-gradient: linear-gradient(135deg, #b8405f 0%, #8e2542 100%);
+  --display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --body: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display-weight: 500;  --display-ls: -0.01em;  --wm-tt: none;  --wm-ls: 0.01em;  --wm-size: 1.6rem;
+  --radius: 14px;  --radius-lg: 22px;
+  --arch: 999px 999px 26px 26px;  --arch-in: 999px 999px 18px 18px;  --arch-img: 999px 999px 12px 12px;
+  --on-accent: #fff;  --on-gold: #fff;  --hover-tint: rgba(42, 26, 32, 0.06);
+  --promo-bg: #7a1f3b;  --promo-fg: #fff1ee;
+  --chrome: #f9e9e4;  --on-chrome: #7a1f3b;  --on-chrome-soft: #563d46;  --chrome-line: #ecd5ce;
+  --hero-bg: linear-gradient(150deg, #fff7f4 0%, #fbe3dc 60%, #f6d3ca 100%);
+  --deep-bg-1: linear-gradient(180deg, #fbe9e4 0%, #f6d9d1 100%);
+  --deep-bg-2: linear-gradient(180deg, #f6d9d1 0%, #fbe9e4 100%);
+  --on-deep: #2a1a20;  --on-deep-soft: #563d46;
+  --deep-accent: #8a2744;  --deep-accent-bd: #c98b7b;  --deep-line: rgba(138, 39, 68, 0.22);
+  --deep-hover-fg: #fff;  --deep-btn-hover: #7a1f3b;  --popular-bg: rgba(161, 48, 79, 0.07);
+  --hero-ring: #fff;
+  --frame-bg: #fffdfc;  --frame-shadow: 0 30px 60px rgba(122, 31, 59, 0.18);
+  --rail-btn-bg: #fffdfc;
+  --photo-scrim: rgba(42, 26, 32, 0.9);  --on-photo: #fff;  --on-photo-accent: #f6d3ca;
+  --closing-scrim: linear-gradient(90deg, rgba(42, 26, 32, 0.9) 0%, rgba(122, 31, 59, 0.7) 55%, rgba(42, 26, 32, 0.3) 100%);
+  --bar-bg: #fffdfc;  --bar-border: #ecd5ce;  --on-bar: #2a1a20;  --on-bar-soft: #6b525a;
+  --bar-accent: #a1304f;  --on-bar-accent: #fff;  --bar-line: #e3c4bb;  --bar-hover: rgba(42, 26, 32, 0.06);
+  --chip-bg: #a1304f;  --chip-fg: #fff;
+  --scrim-solid: rgba(42, 26, 32, 0.8);
+}
+
+/* ---------- EMERALD: fresh and confident. Mint-white, emerald ink, champagne gold ---------- */
+:root[data-theme="emerald"] {
+  --night: #10231b;  --wine: #08402f;
+  --accent: #0e5a45;  --accent-deep: #08402f;
+  --gold: #b8913a;  --gold-bright: #e5c877;  --gold-deep: #7d5f14;
+  --ivory: #f4f8f5;  --champagne: #e6f0ea;  --pearl: #ffffff;
+  --ink: #10231b;  --muted: #4b6156;  --line: #d3e2d9;
+  --gold-gradient: linear-gradient(135deg, #ecd48d 0%, #b8913a 100%);
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display-weight: 600;  --display-ls: -0.025em;  --wm-tt: none;  --wm-ls: -0.01em;  --wm-size: 1.5rem;
+  --radius: 8px;  --radius-lg: 16px;
+  --arch: 28px;  --arch-in: 20px;  --arch-img: 12px;
+  --on-accent: #fff;  --on-gold: #10231b;  --hover-tint: rgba(16, 35, 27, 0.06);
+  --promo-bg: #08402f;  --promo-fg: #f1e3b4;
+  --chrome: #e6f0ea;  --on-chrome: #08402f;  --on-chrome-soft: #33493f;  --chrome-line: #d3e2d9;
+  --hero-bg: linear-gradient(155deg, #f9fcfa 0%, #e5f1ea 60%, #d7e8de 100%);
+  --deep-bg-1: linear-gradient(180deg, #e6f0ea 0%, #d9e9df 100%);
+  --deep-bg-2: linear-gradient(180deg, #d9e9df 0%, #e6f0ea 100%);
+  --on-deep: #10231b;  --on-deep-soft: #33493f;
+  --deep-accent: #0e5a45;  --deep-accent-bd: #8fb7a5;  --deep-line: rgba(14, 90, 69, 0.22);
+  --deep-hover-fg: #fff;  --deep-btn-hover: #08402f;  --popular-bg: rgba(14, 90, 69, 0.07);
+  --hero-ring: #fff;
+  --frame-bg: #fff;  --frame-shadow: 0 30px 60px rgba(8, 64, 47, 0.16);
+  --rail-btn-bg: #fff;
+  --photo-scrim: rgba(16, 35, 27, 0.9);  --on-photo: #fff;  --on-photo-accent: #e5c877;
+  --closing-scrim: linear-gradient(90deg, rgba(16, 35, 27, 0.9) 0%, rgba(8, 64, 47, 0.72) 55%, rgba(16, 35, 27, 0.3) 100%);
+  --bar-bg: #ffffff;  --bar-border: #d3e2d9;  --on-bar: #10231b;  --on-bar-soft: #4b6156;
+  --bar-accent: #0e5a45;  --on-bar-accent: #fff;  --bar-line: #c3d6ca;  --bar-hover: rgba(16, 35, 27, 0.06);
+  --chip-bg: #0e5a45;  --chip-fg: #fff;
+  --scrim-solid: rgba(16, 35, 27, 0.8);
+}
+
+/* modern looks: softer buttons and a gentle lift on hover (the Royal look keeps its sharp edges) */
+:root[data-theme="pearl"] .btn,
+:root[data-theme="blush"] .btn,
+:root[data-theme="emerald"] .btn { border-radius: 999px; letter-spacing: 0.01em; }
+:root[data-theme="pearl"] .btn.small,
+:root[data-theme="blush"] .btn.small,
+:root[data-theme="emerald"] .btn.small { padding-inline: 1.15rem; }
+:root[data-theme="pearl"] .arch-img,
+:root[data-theme="blush"] .arch-img,
+:root[data-theme="emerald"] .arch-img { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.08); }
+:root[data-theme="pearl"] .top,
+:root[data-theme="blush"] .top,
+:root[data-theme="emerald"] .top { border-bottom-color: var(--line); }
+:root[data-theme="pearl"] .field input, :root[data-theme="pearl"] .field textarea, :root[data-theme="pearl"] .field select,
+:root[data-theme="blush"] .field input, :root[data-theme="blush"] .field textarea, :root[data-theme="blush"] .field select,
+:root[data-theme="emerald"] .field input, :root[data-theme="emerald"] .field textarea, :root[data-theme="emerald"] .field select { border-radius: var(--radius); }
+
+:root[data-theme="pearl"] .lede, :root[data-theme="blush"] .lede, :root[data-theme="emerald"] .lede { font-weight: 400; }
+
+/* ---------- look picker (landing page) ---------- */
+.theme-picker { position: fixed; left: 1rem; bottom: 1rem; z-index: 60; font-size: 0.875rem; }
+.theme-picker > button { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.95rem; border-radius: 999px; border: 1px solid var(--line); background: var(--pearl); color: var(--ink); font-weight: 600; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
+.theme-picker .dot { width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--sw, var(--accent)); box-shadow: 0 0 0 2px var(--pearl), 0 0 0 3px var(--line); }
+.theme-picker ul { list-style: none; margin: 0 0 0.6rem; padding: 0.4rem; display: grid; gap: 0.2rem; min-width: 15.5rem; background: var(--pearl); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.22); position: absolute; bottom: 100%; left: 0; }
+.theme-picker li button { width: 100%; display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.75rem; align-items: center; text-align: left; padding: 0.55rem 0.7rem; border: 0; border-radius: 12px; background: transparent; color: var(--ink); cursor: pointer; }
+.theme-picker li button:hover { background: var(--champagne); }
+.theme-picker li button[aria-checked="true"] { background: var(--champagne); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.theme-picker li .sw { grid-row: 1 / 3; display: inline-flex; width: 2.2rem; height: 2.2rem; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+.theme-picker li .sw i { flex: 1; }
+.theme-picker li b { font-weight: 700; }
+.theme-picker li span.d { color: var(--muted); font-size: 0.8rem; line-height: 1.3; }
+@media (max-width: 40rem) { .theme-picker { left: 0.6rem; bottom: 0.6rem; } .theme-picker > button span.t { display: none; } }
