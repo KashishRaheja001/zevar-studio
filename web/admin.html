@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin — Zevar Studio</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&family=Marcellus&family=Noto+Serif+Devanagari:wght@500&display=swap" rel="stylesheet">
+  <script src="/site-config.js"></script>
+  <script src="/js/theme-boot.js"></script>
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/studio.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/themes.css">
+</head>
+<body class="app">
+  <header class="bar">
+    <div class="wrap bar-inner">
+      <a class="brand" href="/studio.html"><span class="mark" data-mark></span><span>Admin</span></a>
+      <nav class="views" aria-label="Admin sections">
+        <a href="#overview" data-nav="overview">Overview</a>
+        <a href="#orders" data-nav="orders">Orders</a>
+        <a href="#users" data-nav="users">Users</a>
+        <a href="#jobs" data-nav="jobs">Photos</a>
+        <a href="#prompts" data-nav="prompts">Prompts</a>
+        <a href="#tickets" data-nav="tickets">Reports</a>
+        <a href="#pricing" data-nav="pricing">Pricing</a>
+        <a href="#settings" data-nav="settings">Settings</a>
+      </nav>
+      <div class="bar-right"><a class="btn ghost small" href="/studio.html">Back to studio</a></div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="msg" class="boot" role="status"><span class="spinner" aria-hidden="true"></span> Loading</div>
+    <section data-view="overview" hidden><h1>Overview</h1><div class="stats" id="stats"></div><h2 class="sub">Photos by provider</h2><div id="providers"></div>
+      <h2 class="sub">Image model</h2>
+      <div id="provider"></div>
+      <div class="inline"><button class="btn secondary" type="button" id="provider-test">Run a test render</button><span class="muted" id="provider-hint">Sends one small placeholder image through the live model. It costs one provider call.</span></div>
+      <div id="provider-result"></div>
+    </section>
+    <section data-view="orders" hidden>
+      <h1>Orders</h1>
+      <p class="muted">When a customer taps Buy credits, a request appears here as "awaiting payment". After you see the UPI money arrive, press Approve and the credits are added for you.</p>
+      <form class="inline" id="order-filter"><label class="field"><span class="sr-only">Status</span><select name="status"><option value="awaiting_payment">Awaiting payment</option><option value="paid">Paid</option><option value="rejected">Rejected</option><option value="">All</option></select></label></form>
+      <div class="scroll"><table class="grid"><thead><tr><th>Customer</th><th>Pack</th><th>Credits</th><th>Amount</th><th>Status</th><th>When</th><th></th></tr></thead><tbody id="orders-body"></tbody></table></div>
+    </section>
+    <section data-view="users" hidden>
+      <h1>Users</h1>
+      <form class="inline" id="user-add"><label class="field"><span class="sr-only">Email</span><input name="email" type="email" placeholder="New customer's email" required></label><label class="field"><span class="sr-only">Name</span><input name="name" placeholder="Name (optional)"></label><label class="field"><span class="sr-only">Credits</span><input name="credits" type="number" min="0" placeholder="Credits" style="width:7rem"></label><button class="btn secondary" type="submit">Add user</button></form>
+      <form class="inline" id="user-search"><label class="field"><span class="sr-only">Search by email</span><input name="q" type="search" placeholder="Search by email"></label><button class="btn secondary" type="submit">Search</button></form>
+      <div class="scroll"><table class="grid"><thead><tr><th>Email</th><th>Credits</th><th>Photos</th><th>Joined</th><th></th></tr></thead><tbody id="users-body"></tbody></table></div>
+    </section>
+    <section data-view="jobs" hidden>
+      <h1>Photos</h1>
+      <form class="inline" id="job-filter"><label class="field"><span class="sr-only">Status</span><select name="status"><option value="">All statuses</option><option>completed</option><option>failed</option><option>processing</option><option>queued</option></select></label></form>
+      <div class="scroll"><table class="grid"><thead><tr><th>Photo</th><th>User</th><th>Request</th><th>Result</th><th></th></tr></thead><tbody id="jobs-body"></tbody></table></div>
+    </section>
+    <section data-view="prompts" hidden>
+      <h1>Prompt library</h1>
+      <p class="muted">The scene text for each piece and look. The fidelity rules that protect the design are fixed in code and always added.</p>
+      <div class="prompt-ed">
+        <div class="inline"><label class="field"><span>Piece</span><select id="p-type"></select></label><label class="field"><span>Look</span><select id="p-style"></select></label><label class="field"><span>Size</span><select id="p-format"></select></label></div>
+        <label class="field"><span>Scene text <em id="p-state" class="muted"></em></span><textarea id="p-text" rows="8"></textarea></label>
+        <label class="field"><span>Version note</span><input id="p-note" maxlength="300" placeholder="What did you change and why?"></label>
+        <div class="inline"><button class="btn" type="button" id="p-save">Save scene</button><button class="btn secondary" type="button" id="p-reset">Reset to default</button><button class="btn ghost" type="button" id="p-preview">Show full prompt</button></div>
+        <pre id="p-full" class="fullprompt" hidden></pre>
+      </div>
+    </section>
+    <section data-view="tickets" hidden><h1>Reported photos</h1><div id="tickets"></div></section>
+    <section data-view="pricing" hidden>
+      <h1>Pricing</h1>
+      <p class="muted">Credit packs customers can buy. Put the original price in "Original ₹" to show it struck through with a "Save %" tag (a discount). Changes go live on the website as soon as you save.</p>
+      <div class="scroll"><table class="grid" id="packs-table"><thead><tr><th>Name</th><th>Credits</th><th>Price ₹</th><th>Original ₹</th><th>Badge</th><th>First buy only</th><th>On sale</th><th>Per credit</th><th></th></tr></thead><tbody id="packs-body"></tbody></table></div>
+      <div class="inline"><button class="btn secondary" type="button" id="pack-add">Add a pack</button><button class="btn" type="button" id="packs-save">Save prices</button><button class="btn ghost" type="button" id="packs-reset">Back to the default packs</button></div>
+    </section>
+    <section data-view="settings" hidden>
+      <h1>Settings</h1>
+      <p class="muted">Everything here changes the live website at once. No restart needed.</p>
+      <form id="settings-form" novalidate></form>
+    </section>
+  </main>
+  <div class="toasts" id="toasts"></div>
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>

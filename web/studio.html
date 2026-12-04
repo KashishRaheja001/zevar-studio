@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Studio — Zevar Studio</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#4a0e25">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&family=Marcellus&family=Noto+Serif+Devanagari:wght@500&display=swap" rel="stylesheet">
+  <script src="/site-config.js"></script>
+  <script src="/js/theme-boot.js"></script>
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/studio.css">
+  <link rel="stylesheet" href="/css/themes.css">
+</head>
+<body class="app">
+  <header class="bar">
+    <div class="wrap bar-inner">
+      <a class="brand" href="/" aria-label="Home"><span class="mark" data-mark></span><span data-brand>Zevar Studio</span></a>
+      <nav class="views" aria-label="Studio sections">
+        <a href="#create" data-nav="create">Create</a>
+        <a href="#photos" data-nav="photos">My photos</a>
+        <a href="#credits" data-nav="credits">Credits</a>
+      </nav>
+      <div class="bar-right">
+        <a class="pill" href="#credits" id="credit-pill" aria-label="Credit balance"><b id="credit-count">–</b> credits</a>
+        <a class="btn ghost small" href="/admin.html" id="admin-link" hidden>Admin</a>
+        <button class="btn ghost small" type="button" id="signout">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="boot" class="boot" role="status"><span class="spinner" aria-hidden="true"></span> Loading your studio</div>
+
+    <!-- CREATE -->
+    <section data-view="create" hidden aria-labelledby="create-h">
+      <div class="view-head">
+        <h1 id="create-h">New photoshoot</h1>
+        <p class="muted">Choose the piece and the look, then add your photos.</p>
+      </div>
+
+      <div class="create">
+        <form id="shoot" class="steps-col" novalidate>
+          <fieldset class="step">
+            <legend><span class="n">1</span>Which piece is it?</legend>
+            <div class="tiles types" id="types"></div>
+          </fieldset>
+
+          <fieldset class="step">
+            <legend><span class="n">2</span>Choose a look</legend>
+            <div class="looks" id="looks"></div>
+          </fieldset>
+
+          <fieldset class="step">
+            <legend><span class="n">3</span>Size and quality</legend>
+            <div class="formats" id="formats"></div>
+            <div class="quality" id="quality"></div>
+          </fieldset>
+
+          <fieldset class="step">
+            <legend><span class="n">4</span>Add your photos</legend>
+            <label class="drop" id="drop">
+              <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple>
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+              <strong>Drop photos here or choose files</strong>
+              <span class="muted">JPG, PNG, WEBP or HEIC. One piece per photo, up to 10 at a time.</span>
+            </label>
+            <ul class="uploads" id="uploads" aria-live="polite"></ul>
+            <label class="field note">
+              <span>Anything we should keep in mind? (optional)</span>
+              <textarea id="notes" maxlength="300" placeholder="For example: soft smile, warm light, show the full length of the chain"></textarea>
+            </label>
+          </fieldset>
+        </form>
+
+        <aside class="summary" aria-labelledby="sum-h">
+          <h2 id="sum-h">Your shoot</h2>
+          <dl id="sum-list"></dl>
+          <div class="cost" id="cost"></div>
+          <p class="error-text" id="shoot-error" role="alert"></p>
+          <button class="btn" type="button" id="make" disabled>Create photos</button>
+          <p class="muted fine" id="make-hint"></p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- RESULTS (shown after Create) -->
+    <section data-view="results" hidden aria-labelledby="res-h">
+      <div class="view-head row">
+        <div>
+          <h1 id="res-h">Creating your photos</h1>
+          <p class="muted" id="res-sub" aria-live="polite"></p>
+        </div>
+        <button class="btn secondary" type="button" id="again">Make another</button>
+      </div>
+      <div class="results" id="results"></div>
+    </section>
+
+    <!-- MY PHOTOS -->
+    <section data-view="photos" hidden aria-labelledby="photos-h">
+      <div class="view-head"><h1 id="photos-h">My photos</h1><p class="muted">Everything you have created. Select a photo to compare and download.</p></div>
+      <div class="gallery" id="gallery"></div>
+      <p class="empty" id="gallery-empty" hidden>No photos yet. <a href="#create">Create your first photoshoot</a>.</p>
+      <div class="more"><button class="btn secondary" type="button" id="more" hidden>Show more</button></div>
+    </section>
+
+    <!-- CREDITS -->
+    <section data-view="credits" hidden aria-labelledby="credits-h">
+      <div class="view-head"><h1 id="credits-h">Credits</h1><p class="muted" id="credits-sub"></p></div>
+      <div class="packs" id="packs"></div>
+      <h2 class="ledger-h">History</h2>
+      <table class="ledger"><caption class="sr-only">Credit history</caption><thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col" class="num">Credits</th></tr></thead><tbody id="ledger"></tbody></table>
+    </section>
+  </main>
+
+  <dialog id="viewer" aria-labelledby="viewer-title" class="viewer">
+    <div class="dialog-body">
+      <div class="dialog-head"><h2 id="viewer-title">Photo</h2><button class="icon-btn" type="button" data-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div id="viewer-body"></div>
+    </div>
+  </dialog>
+
+  <dialog id="report" aria-labelledby="report-title">
+    <form class="dialog-body" method="dialog" id="report-form">
+      <div class="dialog-head"><h2 id="report-title">Report a problem</h2><button class="icon-btn" type="button" data-close aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <label class="field"><span>What looks wrong?</span><textarea name="message" required minlength="5" maxlength="1000" placeholder="For example: the stones are a different colour from my piece"></textarea></label>
+      <p class="error-text" data-error role="alert"></p>
+      <button class="btn" type="submit">Send report</button>
+    </form>
+  </dialog>
+
+  <script type="module" src="/js/studio.js"></script>
+</body>
+</html>

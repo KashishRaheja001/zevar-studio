@@ -1,0 +1,20 @@
+
+*.pyc
+.env
+.pytest_cache/
+__pycache__/
+data-live/
+data/
+dataset/
+models/
+out/
+
+# local tools, test copies, future Next.js build output
+.deepeval/
+data-rehearsal/
+web-next/node_modules/
+web-next/.next/
+web-next/.open-next/
+web-next/.wrangler/
+*.log
+.DS_Store

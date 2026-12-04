@@ -1,0 +1,20 @@
+main.wrap h1 { font-size: var(--t-3xl); margin-bottom: 1.2rem; }
+.sub { font-size: var(--t-xl); margin: 2.2rem 0 0.8rem; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); border-top: 1.5px solid var(--ink); }
+.stat { padding: 1.1rem 1rem 1.2rem 0; border-bottom: 1px solid var(--line); }
+.stat b { display: block; font-family: var(--display); font-size: var(--t-3xl); line-height: 1; }
+.stat span { font-size: var(--t-s); color: var(--muted); }
+.inline { display: flex; gap: 0.7rem; align-items: end; flex-wrap: wrap; margin-bottom: 1rem; }
+.inline .field { min-width: 11rem; }
+.scroll { overflow-x: auto; }
+.grid { width: 100%; border-collapse: collapse; border-top: 1.5px solid var(--ink); font-size: var(--t-s); }
+.grid th { text-align: left; color: var(--muted); font-weight: 600; padding: 0.7rem 1rem 0.7rem 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.grid td { padding: 0.7rem 1rem 0.7rem 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.grid img { width: 3.2rem; height: 4.2rem; object-fit: cover; border-radius: 3px; background: var(--line); }
+.grid .acts { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.tag-bad { color: var(--danger); font-weight: 600; }
+.tag-ok { color: var(--ok); font-weight: 600; }
+.prompt-ed { display: grid; gap: 1rem; max-width: 52rem; margin-top: 1.2rem; }
+.fullprompt { white-space: pre-wrap; background: var(--pearl); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; font: 0.82rem/1.55 ui-monospace, Consolas, monospace; max-height: 28rem; overflow: auto; }
+.ticket { border-top: 1px solid var(--line); padding: 1rem 0; display: grid; gap: 0.5rem; max-width: 44rem; }
+.ticket p { margin: 0; }
