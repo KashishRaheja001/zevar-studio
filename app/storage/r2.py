@@ -1,12 +1,11 @@
 """Cloudflare R2 storage for uploads and generated images."""
 from __future__ import annotations
 
-import boto3
-from botocore.config import Config
-
-from ..config import settings
+from pathlib import Path
 
 _s3 = None
+
+from ..config import settings
 
 
 def _use_r2() -> bool:
@@ -14,6 +13,9 @@ def _use_r2() -> bool:
 
 
 def _client():
+    import boto3
+    from botocore.config import Config
+
     global _s3
     if _s3 is None:
         _s3 = boto3.client(
