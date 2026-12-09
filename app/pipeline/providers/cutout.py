@@ -41,7 +41,8 @@ class CutoutProvider(ImageProvider):
         try:
             img = ImageOps.exif_transpose(Image.open(io.BytesIO(image_jpeg))).convert("RGB")
             rgb = np.asarray(img)
-            clean, alpha, backend = matte.extract(rgb, settings.cutout_model_path, settings.cutout_allow_fallback)
+            clean, alpha, backend = matte.extract(rgb, settings.cutout_model_path, settings.cutout_allow_fallback,
+                                                  jewellery_type=jewellery_type)
             scene = scenes.compose(clean, alpha, style, rw, rh)
         except matte.MatteError as exc:
             raise ProviderError(str(exc), retryable=False) from exc

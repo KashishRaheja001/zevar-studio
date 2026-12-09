@@ -163,11 +163,10 @@ def reset_password(body: ResetBody, request: Request):
         raise HTTPException(429, "Too many attempts. Try again later.")
     digest = hash_secret_token(body.token)
     bad = HTTPException(400, "This link is not valid any more. Ask for a new one.")
-    with db.transaction() as conn:
-        r = conn.execute("SELECT * FROM password_resets WHERE token_hash=?", (digest,)).fetchone()
-        if r is None or r["used_at"] or r["expires_at"] < accounts._iso(datetime.now(timezone.utc)):
-            raise bad
-        conn.execute("UPDATE password_resets SET used_at=? WHERE token_hash=?", (accounts.now(), digest))
-        conn.execute("UPDATE users SET password_hash=? WHERE id=?", (hash_password(body.password), r["user_id"]))
+    r = db.query_one("SELECT * FROM password_resets WHERE token_hash=?", (digest,))
+    if r is None or r["used_at"] or r["expires_at"] < accounts._iso(datetime.now(timezone.utc)):
+        raise bad
+    db.execute("UPDATE password_resets SET used_at=? WHERE token_hash=?", (accounts.now(), digest))
+    db.execute("UPDATE users SET password_hash=? WHERE id=?", (hash_password(body.password), r["user_id"]))
     accounts.bump_sessions(r["user_id"])
     return _auth_response(db.query_one("SELECT * FROM users WHERE id=?", (r["user_id"],)))

@@ -70,5 +70,7 @@ def site_config_js():
                     headers={"Cache-Control": "no-cache"})
 
 
-app.mount("/media", StaticFiles(directory=str(settings.data_dir)), name="media")
+if not settings.r2_endpoint:
+    app.mount("/media", StaticFiles(directory=str(settings.data_dir)), name="media")
+
 app.mount("/", StaticFiles(directory=str(WEB_DIR), html=True), name="web")

@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from .. import accounts, credits, db, jobs, site
+from .. import accounts, credits, db, jobs, site, storage
 from ..catalog import FORMAT_BY_KEY, QUALITY, STYLE_BY_KEY, TYPE_BY_KEY
 from ..config import settings
 from ..deps import current_user
@@ -63,15 +63,11 @@ async def upload(file: UploadFile = File(...), user: dict = Depends(current_user
         raise HTTPException(400, str(exc)) from exc
 
     upload_id = uuid.uuid4().hex
-    rel_dir = Path("uploads") / user["id"] / credits.now()[:10]
-    abs_dir = settings.data_dir / rel_dir
-    abs_dir.mkdir(parents=True, exist_ok=True)
-    rel_path = rel_dir / f"{upload_id}.jpg"
-    (settings.data_dir / rel_path).write_bytes(prepared.jpeg_bytes)
-    url = f"/media/{rel_path.as_posix()}"
+    key = f"uploads/{user['id']}/{credits.now()[:10]}/{upload_id}.jpg"
+    url = storage.upload_bytes(prepared.jpeg_bytes, key)
     db.execute(
         "INSERT INTO uploads(id, user_id, path, url, width, height, blur_score, created_at) VALUES(?,?,?,?,?,?,?,?)",
-        (upload_id, user["id"], rel_path.as_posix(), url, prepared.width, prepared.height, prepared.blur_score, credits.now()),
+        (upload_id, user["id"], key, url, prepared.width, prepared.height, prepared.blur_score, credits.now()),
     )
     return {
         "upload_id": upload_id,
@@ -157,11 +153,9 @@ def download(job_id: str, kind: str = Query("original", pattern="^(original|full
     if row is None or row["status"] != "completed":
         raise HTTPException(404, "This photo is not ready yet.")
     url = row["output_original_url"] if kind == "original" else row["output_full_url"]
-    path = (settings.data_dir / url.removeprefix("/media/")).resolve()
-    if settings.data_dir not in path.parents or not path.exists():
-        raise HTTPException(404, "File not found.")
-    name = f"{row['jewellery_type']}-{row['style']}-{job_id[:6]}{path.suffix}"
-    return FileResponse(path, filename=name)
+    # url is an R2 public URL; redirect the browser to it
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse(url, status_code=302)
 
 
 class ReportBody(BaseModel):
@@ -213,8 +207,8 @@ def delete_upload(upload_id: str, user: dict = Depends(current_user)):
     if db.query_one("SELECT 1 FROM jobs WHERE upload_id=?", (upload_id,)):
         raise HTTPException(409, "This photo is used by a finished photo. Delete that one first.")
     try:
-        (settings.data_dir / row["path"]).unlink(missing_ok=True)
-    except OSError:
+        storage.delete_key(row["path"])
+    except Exception:
         pass
     db.execute("DELETE FROM uploads WHERE id=?", (upload_id,))
     return {"ok": True}

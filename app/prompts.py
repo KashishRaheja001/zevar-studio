@@ -60,23 +60,22 @@ def get_scene(jewellery_type: str, style_key: str) -> str:
 
 def set_scene_override(jewellery_type: str, style_key: str, text: str, note: str, by: str) -> int:
     now = datetime.now(timezone.utc).isoformat()
-    with db.transaction() as conn:
-        row = conn.execute(
-            "SELECT version FROM prompt_overrides WHERE jewellery_type=? AND style=?",
-            (jewellery_type, style_key),
-        ).fetchone()
-        version = (row["version"] + 1) if row else 1
-        conn.execute(
-            "INSERT INTO prompt_overrides(jewellery_type, style, scene_text, version, updated_at) VALUES(?,?,?,?,?) "
-            "ON CONFLICT(jewellery_type, style) DO UPDATE SET scene_text=excluded.scene_text, "
-            "version=excluded.version, updated_at=excluded.updated_at",
-            (jewellery_type, style_key, text, version, now),
-        )
-        conn.execute(
-            "INSERT INTO prompt_versions(jewellery_type, style, version, scene_text, note, created_by, created_at) "
-            "VALUES(?,?,?,?,?,?,?)",
-            (jewellery_type, style_key, version, text, note, by, now),
-        )
+    row = db.query_one(
+        "SELECT version FROM prompt_overrides WHERE jewellery_type=? AND style=?",
+        (jewellery_type, style_key),
+    )
+    version = (row["version"] + 1) if row else 1
+    db.execute(
+        "INSERT INTO prompt_overrides(jewellery_type, style, scene_text, version, updated_at) VALUES(?,?,?,?,?) "
+        "ON CONFLICT(jewellery_type, style) DO UPDATE SET scene_text=excluded.scene_text, "
+        "version=excluded.version, updated_at=excluded.updated_at",
+        (jewellery_type, style_key, text, version, now),
+    )
+    db.execute(
+        "INSERT INTO prompt_versions(jewellery_type, style, version, scene_text, note, created_by, created_at) "
+        "VALUES(?,?,?,?,?,?,?)",
+        (jewellery_type, style_key, version, text, note, by, now),
+    )
     return version
 
 

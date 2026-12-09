@@ -3,14 +3,14 @@
 Everything here is procedural (no stock images, no AI): the backdrops are drawn with numpy/OpenCV, and the jewellery
 pixels are the customer's own. That is what makes the cut-out route free to run and perfectly faithful.
 
-Looks supported: white (marketplace), studio, macro, flatlay, showroom. Looks with a person need the AI renderer.
+Looks supported: white (marketplace), studio, macro, flatlay, showroom, wood, marble, fabric, festival. Looks with a person need the AI renderer.
 """
 from __future__ import annotations
 
 import cv2
 import numpy as np
 
-CUTOUT_STYLES = ("white", "studio", "macro", "flatlay", "showroom")
+CUTOUT_STYLES = ("white", "studio", "macro", "flatlay", "showroom", "wood", "marble", "fabric", "festival")
 CANVAS_LONG = 2400
 MAX_UPSCALE = 2.6
 
@@ -21,6 +21,10 @@ SPEC = {
     "macro":    {"fill": 0.90, "cy": 0.50, "lum": 138, "max_gain": 1.15},
     "flatlay":  {"fill": 0.64, "cy": 0.50, "lum": 150, "max_gain": 1.25},
     "showroom": {"fill": 0.62, "cy": 0.45, "lum": 140, "max_gain": 1.15},
+    "wood":     {"fill": 0.60, "cy": 0.48, "lum": 130, "max_gain": 1.20},
+    "marble":   {"fill": 0.58, "cy": 0.46, "lum": 145, "max_gain": 1.25},
+    "fabric":   {"fill": 0.55, "cy": 0.49, "lum": 135, "max_gain": 1.20},
+    "festival": {"fill": 0.65, "cy": 0.44, "lum": 140, "max_gain": 1.35},
 }
 
 
@@ -127,7 +131,73 @@ def _bg_showroom(w: int, h: int, rng) -> np.ndarray:
     return _up(bg, w, h) + _grain(h, w, rng, 1.8)
 
 
-BACKDROPS = {"white": _bg_white, "studio": _bg_studio, "macro": _bg_macro, "flatlay": _bg_flatlay, "showroom": _bg_showroom}
+def _bg_wood(w: int, h: int, rng) -> np.ndarray:
+    """Warm wooden table: vertical grain streaks on a honey-amber base."""
+    sw, sh = _small(w, h)
+    base = np.array([170, 110, 55], np.float32)
+    bg = np.broadcast_to(base, (sh, sw, 3)).copy()
+    for _ in range(6):
+        y1 = int(rng.uniform(0, sh)); y2 = min(sh, y1 + int(rng.uniform(2, 12)))
+        x1 = int(rng.uniform(0, sw)); x2 = min(sw, x1 + int(rng.uniform(60, 200)))
+        stripe = np.zeros((sh, sw), np.float32)
+        stripe[y1:y2, x1:x2] = rng.uniform(-30, 30)
+        bg = bg + cv2.GaussianBlur(stripe, (0, 0), 3.0)[..., None]
+    bg = _up(bg, w, h)
+    bg += _grain(h, w, rng, 1.0)
+    # subtle dark edge band like a table rim
+    edge = np.linspace(0, 1, h)[:, None] * np.linspace(0, 1, w)[None, :]
+    bg = bg * (1 - 0.12 * edge[..., None] * (1 - edge[..., None]))
+    return bg
+
+
+def _bg_marble(w: int, h: int, rng) -> np.ndarray:
+    """Light marble: soft grey veins on white."""
+    sw, sh = _small(w, h, 900)
+    clouds = _fbm(sw, sh, rng, 5)
+    veins = np.exp(-((np.sin(np.pi * (xx / sw * 2.0 + yy / sh * 1.3) if False else 0)) ** 2) * 0) if False else None
+    yy, xx = np.mgrid[0:sh, 0:sw].astype(np.float32)
+    t = (xx / sw * 2.5 + yy / sh * 1.5) + 0.9 * _fbm(sw, sh, rng, 3)
+    veins = np.exp(-(np.sin(np.pi * t) / 0.04) ** 2) * (0.12 + 0.88 * clouds ** 2)
+    base = np.array([245, 245, 247], np.float32)
+    bg = np.broadcast_to(base, (sh, sw, 3)).copy()
+    bg -= clouds[..., None] * np.array([8, 8, 9], np.float32)
+    bg = bg * (1 - veins[..., None] * 0.35) + np.array([190, 190, 200], np.float32) * veins[..., None] * 0.35
+    bg = _up(bg, w, h)
+    return bg + _grain(h, w, rng, 0.8)
+
+
+def _bg_fabric(w: int, h: int, rng) -> np.ndarray:
+    """Woven fabric texture: soft interlacing threads in cream/gold."""
+    sw, sh = _small(w, h, 700)
+    warp = _fbm(sw, sh, rng, 4)
+    weft = _fbm(sw, sh, rng, 4)
+    yy, xx = np.mgrid[0:sh, 0:sw].astype(np.float32)
+    pattern = 0.5 + 0.3 * np.sin(xx / sw * 8 * np.pi + warp * 0.5) * np.cos(yy / sh * 6 * np.pi + weft * 0.5)
+    base = np.array([238, 228, 205], np.float32)
+    bg = np.broadcast_to(base, (sh, sw, 3)).copy()
+    bg += pattern[..., None] * np.array([12, 10, 6], np.float32)
+    bg = _up(bg, w, h)
+    return bg + _grain(h, w, rng, 1.1)
+
+
+def _bg_festival(w: int, h: int, rng) -> np.ndarray:
+    """Diwali/festival scene: warm deep red-gold with soft bokeh lights."""
+    sw, sh = _small(w, h)
+    bg = _gradient_v(sh, sw, (90, 20, 18), (40, 10, 6))
+    bg += _radial(sh, sw, 0.5, 0.4, 0.5, 0.45) * np.array([60, 30, 10], np.float32)
+    for _ in range(20):
+        cx, cy = rng.uniform(0.05, 0.95) * sw, rng.uniform(0.05, 0.75) * sh
+        r = int(rng.uniform(0.015, 0.05) * sw)
+        col = np.array([255, 215, 120], np.float32) * rng.uniform(0.15, 0.4)
+        tmp = np.zeros((sh, sw), np.float32)
+        cv2.circle(tmp, (int(cx), int(cy)), r, 1.0, -1, cv2.LINE_AA)
+        layer = cv2.GaussianBlur(tmp, (0, 0), max(1.5, r * 0.1))[..., None] * col
+        bg += layer
+    bg = _up(bg, w, h)
+    return bg + _grain(h, w, rng, 1.5)
+
+
+BACKDROPS = {"white": _bg_white, "studio": _bg_studio, "macro": _bg_macro, "flatlay": _bg_flatlay, "showroom": _bg_showroom, "wood": _bg_wood, "marble": _bg_marble, "fabric": _bg_fabric, "festival": _bg_festival}
 
 
 # ---------------------------------------------------------------- piece preparation

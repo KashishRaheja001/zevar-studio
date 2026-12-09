@@ -103,14 +103,13 @@ class VerifyBody(BaseModel):
 
 def _fulfil(order_id: str, payment_id: str) -> bool:
     """Credit an order exactly once. Safe to call from the client verify, the webhook and an admin approval."""
-    with db.transaction() as conn:
-        order = conn.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone()
-        if order is None or order["status"] in ("paid", "rejected"):
-            return False
-        conn.execute(
-            "UPDATE orders SET status='paid', payment_id=?, paid_at=? WHERE id=?",
-            (payment_id, credits.now(), order_id),
-        )
+    order = db.query_one("SELECT * FROM orders WHERE id=?", (order_id,))
+    if order is None or order["status"] in ("paid", "rejected"):
+        return False
+    db.execute(
+        "UPDATE orders SET status='paid', payment_id=?, paid_at=? WHERE id=?",
+        (payment_id, credits.now(), order_id),
+    )
     credits.grant(order["user_id"], order["credits"], "purchase", order_id, purchased=True)
     return True
 

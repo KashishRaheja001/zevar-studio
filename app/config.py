@@ -112,6 +112,17 @@ class Settings:
         self.public_url = _env("PUBLIC_URL").rstrip("/")
         self.reset_path = _env("RESET_PATH", "/reset.html")
 
+        # --- Supabase ---
+        self.supabase_url = _env("SUPABASE_URL")
+        self.supabase_anon_key = _env("SUPABASE_ANON_KEY")
+        self.supabase_service_role_key = _env("SUPABASE_SERVICE_ROLE_KEY")
+
+        # --- Cloudflare R2 ---
+        self.r2_endpoint = _env("R2_ENDPOINT")
+        self.r2_access_key_id = _env("R2_ACCESS_KEY_ID")
+        self.r2_secret_access_key = _env("R2_SECRET_ACCESS_KEY")
+        self.r2_bucket = _env("R2_BUCKET", "zevar-images")
+
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.uploads_dir.mkdir(parents=True, exist_ok=True)
         self.generated_dir.mkdir(parents=True, exist_ok=True)

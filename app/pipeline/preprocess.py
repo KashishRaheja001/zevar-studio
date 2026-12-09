@@ -56,6 +56,38 @@ def _blur_score(img: Image.Image) -> float:
     return float(lap.var())
 
 
+def _white_balance(img: Image.Image) -> Image.Image:
+    """Gray-world white balance: scale each channel so the average is neutral. Fixes flash/yellow indoor casts."""
+    arr = np.asarray(img, dtype=np.float32)
+    std = arr.reshape(-1, 3).std(axis=0).mean()
+    if std < 15:  # nearly uniform colour: no cast to fix, leave as-is
+        return img
+    avg = arr.reshape(-1, 3).mean(axis=0)
+    gray = avg.mean()
+    scale = np.clip(gray / np.maximum(avg, 1.0), 0.7, 1.4)
+    out = np.clip(arr * scale[None, None, :], 0, 255).astype(np.uint8)
+    return Image.fromarray(out)
+
+
+def _metal_enhance(img: Image.Image, palette_names: list[str]) -> Image.Image:
+    """Slightly boost the detected metal tone so gold looks gold and silver looks silver, not muddy."""
+    arr = np.asarray(img, dtype=np.float32)
+    changed = False
+    goldish = any(n in ("antique gold", "bright yellow gold", "rose gold", "champagne") for n in palette_names)
+    silvery = any(n in ("silver", "oxidised silver", "white / clear stones") for n in palette_names)
+    if goldish:
+        arr[..., 0] *= 1.03   # warm up reds
+        arr[..., 2] *= 0.98   # cool down blues slightly
+        changed = True
+    if silvery:
+        arr[..., 0] *= 0.99
+        arr[..., 2] *= 1.02   # slight blue lift
+        changed = True
+    if changed:
+        return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+    return img
+
+
 def _palette_names(img: Image.Image, count: int = 4) -> list[str]:
     """Dominant colours of the central region, mapped to jewellery-friendly names."""
     w, h = img.size
@@ -98,6 +130,8 @@ def prepare(data: bytes) -> Prepared:
         else:
             img = img.convert("RGB")
 
+    # White balance first (fixes flash/yellow indoor casts), then measure colours on the balanced photo.
+    img = _white_balance(img)
     w, h = img.size
     if min(w, h) < MIN_INPUT_SIDE:
         raise InputRejected(
@@ -115,6 +149,10 @@ def prepare(data: bytes) -> Prepared:
     if blur < 25:
         warnings.append("The photo looks blurry; results are best with a sharp, well-lit photo.")
 
+    # Metal-aware enhancement based on detected palette
+    palette_names = _palette_names(img)
+    img = _metal_enhance(img, palette_names)
+
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=92, optimize=True)
     return Prepared(
@@ -123,6 +161,6 @@ def prepare(data: bytes) -> Prepared:
         width=w,
         height=h,
         blur_score=round(blur, 2),
-        palette_names=_palette_names(img),
+        palette_names=palette_names,
         warnings=warnings,
     )

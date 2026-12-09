@@ -10,7 +10,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
-from . import credits, db
+from . import credits, db, storage
 from .config import settings
 from .pipeline import PipelineError, generate
 
@@ -43,9 +43,8 @@ def submit(job_id: str) -> None:
     _pool.submit(process_job, job_id)
 
 
-def _media_url(path) -> str:
-    rel = path.resolve().relative_to(settings.data_dir).as_posix()
-    return f"/media/{rel}"
+def _r2_url(key: str) -> str:
+    return storage.public_url(key)
 
 
 def process_job(job_id: str) -> None:
@@ -61,7 +60,7 @@ def process_job(job_id: str) -> None:
         upload = db.query_one("SELECT path FROM uploads WHERE id=?", (job["upload_id"],))
         if upload is None:
             raise PipelineError("The uploaded photo is no longer available. Please upload it again.")
-        input_bytes = (settings.data_dir / upload["path"]).read_bytes()
+        input_bytes = storage.download_bytes(upload["path"])
 
         out_dir = settings.generated_dir / job["user_id"] / job["created_at"][:10] / job_id
         result = generate(
@@ -74,14 +73,32 @@ def process_job(job_id: str) -> None:
             out_dir=out_dir,
             base_name=job_id[:12],
         )
+        # Upload all three outputs to R2
+        user_id = job["user_id"]
+        date_prefix = job["created_at"][:10]
+        full_key = f"outputs/{user_id}/{date_prefix}/{job_id}/full.jpg"
+        thumb_key = f"outputs/{user_id}/{date_prefix}/{job_id}/thumb.jpg"
+        orig_key = f"outputs/{user_id}/{date_prefix}/{job_id}/original.jpg"
+
+        with open(result.full_path, "rb") as f:
+            full_data = f.read()
+        with open(result.thumb_path, "rb") as f:
+            thumb_data = f.read()
+        with open(result.original_path, "rb") as f:
+            orig_data = f.read()
+
+        full_url = storage.upload_bytes(full_data, full_key)
+        thumb_url = storage.upload_bytes(thumb_data, thumb_key)
+        orig_url = storage.upload_bytes(orig_data, orig_key)
+
         db.execute(
             "UPDATE jobs SET status='completed', provider=?, output_full_url=?, output_thumb_url=?, "
             "output_original_url=?, qa_json=?, duration_s=?, completed_at=?, error_message=NULL WHERE id=?",
             (
                 result.provider,
-                _media_url(result.full_path),
-                _media_url(result.thumb_path),
-                _media_url(result.original_path),
+                full_url,
+                thumb_url,
+                orig_url,
                 json.dumps({**result.qa, "attempts": result.attempts, "warnings": result.warnings}),
                 round(time.monotonic() - started, 2),
                 datetime.now(timezone.utc).isoformat(),

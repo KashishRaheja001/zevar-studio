@@ -145,13 +145,12 @@ def save(values: dict[str, Any], style_keys: set[str]) -> dict[str, Any]:
     from .credits import now
 
     clean = validate(values, style_keys)
-    with db.transaction() as conn:
-        for key, value in clean.items():
-            conn.execute(
-                "INSERT INTO site_settings(key, value, updated_at) VALUES(?,?,?) "
-                "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
-                (key, _encode(key, value), now()),
-            )
+    for key, value in clean.items():
+        db.execute(
+            "INSERT INTO site_settings(key, value, updated_at) VALUES(?,?,?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+            (key, _encode(key, value), now()),
+        )
     return get_all()
 
 
@@ -247,10 +246,9 @@ def save_packs(items: list[dict]) -> list[dict]:
         clean.append((key, name, credits_n, price, listed, badge, 1 if p.get("intro") else 0, 1 if p.get("active", True) else 0, i))
     if not any(c[7] for c in clean):
         raise SettingError("At least one pack must be active.")
-    with db.transaction() as conn:
-        conn.execute("DELETE FROM packs")
-        conn.executemany(
-            "INSERT INTO packs(key, name, credits, price_inr, list_price_inr, badge, intro, active, sort) VALUES(?,?,?,?,?,?,?,?,?)", clean)
+    db.execute("DELETE FROM packs")
+    db.executemany(
+        "INSERT INTO packs(key, name, credits, price_inr, list_price_inr, badge, intro, active, sort) VALUES(?,?,?,?,?,?,?,?,?)", clean)
     return packs(active_only=False)
 
 

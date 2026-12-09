@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import random
 import time
+import hashlib
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -19,6 +20,31 @@ log = logging.getLogger("pipeline")
 
 # A render scoring below this is treated as a failure (job fails and the credit is refunded).
 QA_FAIL_FLOOR = 5
+
+# Disk cache for identical renders: same photo + style + format + quality = reuse result.
+CACHE_DIR = settings.data_dir / "render_cache"
+CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _cache_key(input_bytes: bytes, jewellery_type: str, style: str, output_format: str, quality: str) -> str:
+    h = hashlib.sha256()
+    h.update(input_bytes)
+    h.update(jewellery_type.encode())
+    h.update(style.encode())
+    h.update(output_format.encode())
+    h.update(quality.encode())
+    return h.hexdigest()[:16]
+
+
+def _cache_get(key: str) -> Path | None:
+    path = CACHE_DIR / f"{key}.jpg"
+    return path if path.exists() else None
+
+
+def _cache_put(key: str, data: bytes) -> Path:
+    path = CACHE_DIR / f"{key}.jpg"
+    path.write_bytes(data)
+    return path
 
 
 class PipelineError(RuntimeError):
@@ -103,6 +129,26 @@ def generate(
     except preprocess.InputRejected as exc:
         raise PipelineError(str(exc)) from exc
 
+    # --- cache hit: identical photo + style + format + quality -> reuse previous render
+    cache_key = _cache_key(input_bytes, jewellery_type, style, output_format, quality)
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        log.info("cache hit for %s", cache_key)
+        from PIL import Image as _PILImage
+        with _PILImage.open(cached) as _im:
+            _w, _h = _im.size
+        return GenerationResult(
+            full_path=cached,
+            thumb_path=cached,
+            original_path=cached,
+            width=_w,
+            height=_h,
+            provider="cutout",
+            qa={"score": None, "passed": True, "skipped": True, "note": "cached render"},
+            attempts=0,
+            warnings=["served from cache"],
+        )
+
     tier = QUALITY[quality]
     fmt = FORMAT_BY_KEY[output_format]
     aspect = fmt["ratio"]
@@ -170,6 +216,11 @@ def generate(
         ratio_w=fmt["w"], ratio_h=fmt["h"], long_side=tier["long_side"],
         out_dir=out_dir, base=base_name,
     )
+    # --- save to cache for reuse
+    try:
+        _cache_put(cache_key, best.data)
+    except Exception:  # noqa: BLE001
+        log.warning("failed to write render cache for %s", cache_key)
     return GenerationResult(
         full_path=finished.full_path,
         thumb_path=finished.thumb_path,

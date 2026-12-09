@@ -6,9 +6,10 @@ import shutil
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import credits, db, mailer
+from . import credits, db, mailer, storage
 from .config import settings
 from .security import new_secret_token
+from .storage.r2 import _use_r2
 
 RESET_MINUTES = 60
 _ID = re.compile(r"^[0-9a-f]{32}$")
@@ -22,12 +23,11 @@ def make_reset_link(user_id: str, origin: str = "") -> str:
     """Create a one-hour, single-use password link. Older unused links for the same person stop working."""
     raw, digest = new_secret_token()
     now = datetime.now(timezone.utc)
-    with db.transaction() as conn:
-        conn.execute("DELETE FROM password_resets WHERE user_id=? AND used_at IS NULL", (user_id,))
-        conn.execute(
-            "INSERT INTO password_resets(token_hash, user_id, expires_at, created_at) VALUES(?,?,?,?)",
-            (digest, user_id, _iso(now + timedelta(minutes=RESET_MINUTES)), _iso(now)),
-        )
+    db.execute("DELETE FROM password_resets WHERE user_id=? AND used_at IS NULL", (user_id,))
+    db.execute(
+        "INSERT INTO password_resets(token_hash, user_id, expires_at, created_at) VALUES(?,?,?,?)",
+        (digest, user_id, _iso(now + timedelta(minutes=RESET_MINUTES)), _iso(now)),
+    )
     base = settings.public_url or origin.rstrip("/")
     return f"{base}{settings.reset_path}?token={raw}"
 
@@ -50,19 +50,44 @@ def _remove_tree(path: Path, root: Path) -> None:
 
 
 def delete_job_files(job: dict) -> None:
-    _remove_tree(settings.generated_dir / job["user_id"] / job["created_at"][:10] / job["id"], settings.generated_dir)
+    """Delete output files from R2 for a finished job."""
+    for key_field in ("output_full_url", "output_thumb_url", "output_original_url"):
+        url = job.get(key_field)
+        if not url:
+            continue
+        # Extract the R2 key from the public URL: https://<endpoint>/<bucket>/<key>
+        try:
+            bucket_prefix = f"{settings.r2_endpoint}/{settings.r2_bucket}/"
+            if url.startswith(bucket_prefix):
+                key = url[len(bucket_prefix):]
+                storage.delete_key(key)
+        except Exception:
+            pass
 
 
 def delete_user(user_id: str) -> None:
     """Remove an account and everything that belongs to it: photos, uploads, history, tickets."""
     if not _ID.match(user_id):
         raise ValueError("bad user id")
-    with db.transaction() as conn:
-        for table in ("refund_tickets", "jobs", "uploads", "ledger", "orders", "password_resets"):
-            conn.execute(f"DELETE FROM {table} WHERE user_id=?", (user_id,))
-        conn.execute("DELETE FROM users WHERE id=?", (user_id,))
-    _remove_tree(settings.generated_dir / user_id, settings.generated_dir)
-    _remove_tree(settings.uploads_dir / user_id, settings.uploads_dir)
+    # Delete all upload files from R2 (or local disk)
+    upload_rows = db.query("SELECT path FROM uploads WHERE user_id=?", (user_id,))
+    for row in upload_rows:
+        try:
+            storage.delete_key(row["path"])
+        except Exception:
+            pass
+    # Local dev: remove leftover directories
+    if not _use_r2():
+        from pathlib import Path
+        import shutil
+        for d in (settings.generated_dir / user_id, settings.uploads_dir / user_id):
+            try:
+                shutil.rmtree(d, ignore_errors=True)
+            except OSError:
+                pass
+    for table in ("refund_tickets", "jobs", "uploads", "ledger", "orders", "password_resets"):
+        db.execute(f"DELETE FROM {table} WHERE user_id=?", (user_id,))
+    db.execute("DELETE FROM users WHERE id=?", (user_id,))
 
 
 def bump_sessions(user_id: str) -> int:

@@ -11,6 +11,7 @@ import json
 import re
 from dataclasses import dataclass, field
 
+import cv2
 import httpx
 import numpy as np
 from PIL import Image
@@ -55,6 +56,84 @@ def _sanity(output: bytes) -> str | None:
     return None
 
 
+# ---------------------------------------------------------------- free local QA (no vision key needed)
+
+def _to_gray_arr(data: bytes, size: tuple[int, int] = (256, 256)) -> np.ndarray:
+    img = Image.open(io.BytesIO(data)).convert("L").resize(size, Image.Resampling.LANCZOS)
+    return np.asarray(img, dtype=np.float32)
+
+
+def _hist_match(reference_jpeg: bytes, output: bytes) -> float:
+    """Colour-distribution similarity between reference and output (0..1, higher = closer)."""
+    try:
+        ref = Image.open(io.BytesIO(reference_jpeg)).convert("RGB").resize((128, 128), Image.Resampling.LANCZOS)
+        out = Image.open(io.BytesIO(output)).convert("RGB").resize((128, 128), Image.Resampling.LANCZOS)
+    except Exception:
+        return 0.0
+    ra = np.asarray(ref, dtype=np.float32)
+    oa = np.asarray(out, dtype=np.float32)
+    score = 0.0
+    for ch in range(3):
+        rh, _ = np.histogram(ra[..., ch], bins=32, range=(0, 256), density=True)
+        oh, _ = np.histogram(oa[..., ch], bins=32, range=(0, 256), density=True)
+        overlap = np.minimum(rh, oh).sum()
+        score += overlap / 3.0
+    return float(score)
+
+
+def _ssim_score(reference_jpeg: bytes, output: bytes) -> float:
+    """Structural similarity on grayscale (0..1, higher = closer structure)."""
+    try:
+        ra = _to_gray_arr(reference_jpeg)
+        oa = _to_gray_arr(output)
+    except Exception:
+        return 0.0
+    mu_r = ra.mean(); mu_o = oa.mean()
+    var_r = ra.var(); var_o = oa.var()
+    cov = ((ra - mu_r) * (oa - mu_o)).mean()
+    c1 = (0.01 * 255) ** 2
+    c2 = (0.03 * 255) ** 2
+    return float(((2 * mu_r * mu_o + c1) * (2 * cov + c2)) / ((mu_r ** 2 + mu_o ** 2 + c1) * (var_r + var_o + c2)))
+
+
+def _piece_present(output: bytes) -> tuple[bool, str | None]:
+    """Check the output actually contains a jewellery-sized foreground object (not just a blank scene)."""
+    try:
+        gray = _to_gray_arr(output)
+    except Exception:
+        return False, "output is not a readable image"
+    # Otsu threshold to find foreground
+    _, th = cv2.threshold(gray.astype(np.uint8), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    fg_ratio = float((th > 0).mean())
+    if fg_ratio < 0.03:
+        return False, "output appears to be mostly empty background"
+    if fg_ratio > 0.97:
+        return False, "output appears to be almost fully covered (no clear piece boundary)"
+    return True, None
+
+
+def free_qa(reference_jpeg: bytes, output: bytes) -> QAResult:
+    """No-API QA: histogram match, SSIM, and piece-presence checks. Returns a score 0..10."""
+    problem = _sanity(output)
+    if problem:
+        return QAResult(score=0, passed=False, issues=[problem])
+    present, note = _piece_present(output)
+    if not present:
+        return QAResult(score=0, passed=False, issues=[note or "no clear piece in output"])
+    hist = _hist_match(reference_jpeg, output)
+    ssim = _ssim_score(reference_jpeg, output)
+    # Combine: weight structural similarity more than colour match
+    score = (ssim * 0.6 + hist * 0.4) * 10
+    issues: list[str] = []
+    if ssim < 0.30:
+        issues.append("structure differs from reference photo")
+    if hist < 0.40:
+        issues.append("colour tones differ from reference photo")
+    passed = score >= 5.0 and ssim >= 0.25 and hist >= 0.30
+    return QAResult(score=round(score, 1), passed=passed, issues=issues,
+                    skipped=False, note=f"free local QA (ssim={ssim:.2f}, hist={hist:.2f})")
+
+
 def _jpeg(data: bytes, max_side: int = 1024) -> bytes:
     img = Image.open(io.BytesIO(data)).convert("RGB")
     img.thumbnail((max_side, max_side))
@@ -69,7 +148,10 @@ def inspect(reference_jpeg: bytes, output: bytes) -> QAResult:
         return QAResult(score=0, passed=False, issues=[problem])
 
     if not (settings.qa_enabled and settings.gemini_api_key):
-        return QAResult(score=None, passed=True, skipped=True, note="QA gate skipped (no vision key)")
+        free = free_qa(reference_jpeg, output)
+        # Keep the no-key contract: skipped=True, passed=True, but record free-QA diagnostics in the note.
+        return QAResult(score=None, passed=True, skipped=True, issues=free.issues,
+                        note=f"free local QA (no vision key): {free.note}")
 
     body = {
         "contents": [

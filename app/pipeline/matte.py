@@ -168,6 +168,25 @@ def _decontaminate(rgb: np.ndarray, alpha: np.ndarray) -> np.ndarray:
 
 EDGE_AGREEMENT_MIN = 0.90
 
+# Per-jewellery-type matte tuning: thin chains & filigree need softer edges, solid pieces need tighter.
+MATTE_CONFIG: dict[str, dict] = {
+    "necklace":  {"edge_agreement_min": 0.86, "lo": 0.30, "hi": 0.92, "cover_min": 0.008},
+    "earrings":  {"edge_agreement_min": 0.84, "lo": 0.28, "hi": 0.94, "cover_min": 0.006},
+    "ring":      {"edge_agreement_min": 0.88, "lo": 0.35, "hi": 0.88, "cover_min": 0.010},
+    "bangles":   {"edge_agreement_min": 0.86, "lo": 0.32, "hi": 0.90, "cover_min": 0.009},
+    "bracelet":  {"edge_agreement_min": 0.86, "lo": 0.32, "hi": 0.90, "cover_min": 0.009},
+    "pendant":   {"edge_agreement_min": 0.87, "lo": 0.33, "hi": 0.89, "cover_min": 0.009},
+    "anklet":    {"edge_agreement_min": 0.84, "lo": 0.28, "hi": 0.94, "cover_min": 0.006},
+    "maang_tikka": {"edge_agreement_min": 0.84, "lo": 0.28, "hi": 0.94, "cover_min": 0.006},
+    "nose_ring": {"edge_agreement_min": 0.84, "lo": 0.28, "hi": 0.94, "cover_min": 0.006},
+}
+
+
+def _config_for(jewellery_type: str | None) -> dict:
+    if jewellery_type and jewellery_type in MATTE_CONFIG:
+        return MATTE_CONFIG[jewellery_type]
+    return {"edge_agreement_min": EDGE_AGREEMENT_MIN, "lo": 0.35, "hi": 0.90, "cover_min": 0.01}
+
 
 def edge_agreement(rgb: np.ndarray, alpha: np.ndarray) -> float:
     """Share of the cut-out's outline that sits on a real edge in the photo (0..1).
@@ -184,12 +203,14 @@ def edge_agreement(rgb: np.ndarray, alpha: np.ndarray) -> float:
     return float((near[outline] > 10).mean())
 
 
-def extract(rgb: np.ndarray, model_path: Path | str | None = None, allow_fallback: bool = False) -> tuple[np.ndarray, np.ndarray, str]:
+def extract(rgb: np.ndarray, model_path: Path | str | None = None, allow_fallback: bool = False,
+            jewellery_type: str | None = None) -> tuple[np.ndarray, np.ndarray, str]:
     """Return (rgb_clean, alpha, backend) for an HxWx3 uint8 RGB photo. Raises MatteError when the result is not trustworthy.
 
     Without the model file, the model-free fallback is used only when `allow_fallback` is True: it is fine for coloured pieces on a
     plain backdrop but misses white metal on white and fails on busts and models, so it is off by default.
     """
+    cfg = _config_for(jewellery_type)
     raw = None
     backend = ""
     if model_available(model_path):
@@ -203,15 +224,16 @@ def extract(rgb: np.ndarray, model_path: Path | str | None = None, allow_fallbac
         raw, backend = _grabcut_matte(rgb), "grabcut"
 
     # the model leaves faint low-confidence wisps around the piece; cut them harder than the model-free matte
-    alpha = _refine(rgb, raw, 0.35, 0.90) if backend == "model" else _refine(rgb, raw)
+    lo, hi = cfg["lo"], cfg["hi"]
+    alpha = _refine(rgb, raw, lo, hi) if backend == "model" else _refine(rgb, raw)
     coverage = float(alpha.mean())
-    if coverage < 0.01:
+    if coverage < cfg["cover_min"]:
         raise MatteError("We could not find the piece in this photo. Try a sharper photo with the piece clearly visible.")
     h, w = alpha.shape
     ring = np.concatenate([alpha[0], alpha[-1], alpha[:, 0], alpha[:, -1]])
     if coverage > 0.93 or float(ring.mean()) > 0.5:
         raise MatteError("The piece blends into the background in this photo. Try a photo on a plainer surface.")
-    if backend == "grabcut" and edge_agreement(rgb, alpha) < EDGE_AGREEMENT_MIN:
+    if backend == "grabcut" and edge_agreement(rgb, alpha) < cfg["edge_agreement_min"]:
         raise MatteError("This photo is too busy for the free clean-background look (the piece sits on a bust, a model or a "
                          "patterned surface). Try a photo on a plain background, or use an AI look.")
     return _decontaminate(rgb, alpha), alpha, backend
