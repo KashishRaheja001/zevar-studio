@@ -189,6 +189,11 @@ def _svc() -> Client:
     return _svc_client
 
 
+def _supabase_svc() -> Client:
+    """Alias for _svc() — kept for call sites that reference it by name."""
+    return _svc()
+
+
 _USE_SUPABASE = bool(settings.supabase_url and settings.supabase_anon_key)
 
 
