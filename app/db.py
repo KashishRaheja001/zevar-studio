@@ -280,7 +280,8 @@ def _supabase_run(sql: str, params: tuple | list, many: bool) -> list[dict]:
 
     where = _extract_where(sql, params)
     if where:
-        qb = qb.eq(where[0], where[1])
+        for col, val in where:
+            qb = qb.eq(col, val)
 
     if "ORDER BY created_at DESC" in upper:
         qb = qb.order("created_at", desc=True)
@@ -350,7 +351,8 @@ def _run(sql: str, params: tuple | list, many: bool) -> list[dict]:
 
     where = _extract_where(sql, params)
     if where:
-        qb = qb.eq(where[0], where[1])
+        for col, val in where:
+            qb = qb.eq(col, val)
 
     if "ORDER BY created_at DESC" in upper:
         qb = qb.order("created_at", desc=True)
@@ -416,15 +418,24 @@ def _extract_sets(sql: str, params: tuple | list) -> dict:
     return sets
 
 
-def _extract_where(sql: str, params: tuple | list) -> tuple[str, str] | None:
+def _extract_where(sql: str, params: tuple | list) -> list[tuple[str, str]] | None:
+    """Extract all `col = val` conditions from a WHERE clause."""
     upper = sql.upper()
     if " WHERE " not in upper:
         return None
     where_part = sql[sql.upper().index(" WHERE ") + 7:]
     where_part = where_part.split(" ORDER BY")[0].split(" LIMIT")[0].split(";")[0]
-    col, _, val = where_part.partition("=")
-    col = col.strip()
-    val = val.strip().strip("'")
-    if val == "?" and params:
-        val = str(params[0])
-    return col, val
+    conditions = []
+    param_idx = 0
+    for part in where_part.split(" AND "):
+        part = part.strip()
+        if "=" not in part:
+            continue
+        col, _, val = part.partition("=")
+        col = col.strip()
+        val = val.strip().strip("'")
+        if val == "?" and params:
+            val = str(params[param_idx])
+            param_idx += 1
+        conditions.append((col, val))
+    return conditions or None
