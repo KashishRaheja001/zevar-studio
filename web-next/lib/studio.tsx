@@ -61,7 +61,7 @@ export function StudioProvider({ config, user: initialUser, children }: { config
   const refreshUser = useCallback(async () => {
     try { setUser(await api.me()); } catch { /* keep the old balance */ }
   }, [setUser]);
-  const redirectToLogin = useCallback(() => { signOut(); router.replace("/?login=1"); }, [signOut, router]);
+  const redirectToLogin = useCallback(() => { signOut(); router.replace("/sign-in"); }, [signOut, router]);
 
   /* ------------------------------------------------------------------ uploads (three at a time) */
   const started = useRef(new Set<string>());
@@ -173,12 +173,12 @@ export function useStudioBoot(): { user: User | null; config: SiteConfig | null;
 
   useEffect(() => {
     if (!ready) return;
-    if (!hasToken || !auth.token) { router.replace("/?login=1"); return; }
+    if (!hasToken || !auth.token) { router.replace("/sign-in"); return; }
     if (user) return;
     let live = true;
     api.me().then((u) => { if (live) setUser(u); }).catch((ex: unknown) => {
       if (!live) return;
-      if ((ex as { status?: number }).status === 401) { signOut(); router.replace("/?login=1"); return; }
+      if ((ex as { status?: number }).status === 401) { signOut(); router.replace("/sign-in"); return; }
       setError(ex instanceof Error ? ex.message : "Could not load your account.");
     });
     return () => { live = false; };

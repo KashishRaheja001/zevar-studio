@@ -1,170 +1,375 @@
-import { BrandMark } from "@/components/ui";
-import { HeroCarousel } from "@/components/landing/Carousel";
-import { LooksRail } from "@/components/landing/Looks";
-import { PricingTable } from "@/components/landing/Pricing";
-import { HeroText, HeroTitle, Promo } from "@/components/landing/Promo";
-import { Showcase } from "@/components/landing/Showcase";
-import { BrandName, LoginFromQuery, SignInButton, StartButton } from "@/components/landing/Start";
-import { ThemePicker } from "@/components/ThemePicker";
+import Link from "next/link";
+import { CATEGORY_ASSETS, HERO_AFTER_IMG, HERO_BEFORE_IMG } from "@/lib/catalog-assets";
+import { MarketingShell } from "@/components/marketing/MarketingChrome";
+import { HomeHeroCompare } from "@/components/marketing/HomeHeroCompare";
+import { StylesCards } from "@/components/marketing/StylesCards";
+import { ExamplesGallery } from "@/components/marketing/ExamplesSection";
+import { PricingPacksGrid } from "@/components/marketing/PricingSection";
 
-// Prerendered at build time. Everything that comes from the API (text, looks, prices) is fetched in the browser.
-const PIECES: { src: string; alt: string; w: number; h: number; name: string; hi: string }[] = [
-  { src: "cat-necklace-set", alt: "Kundan necklace set with matching earrings and maang tikka on white fabric", w: 700, h: 933, name: "Necklace sets", hi: "हार सेट" },
-  { src: "cat-earrings", alt: "Close-up of an ornate gold bridal earring with pearls", w: 700, h: 933, name: "Earrings", hi: "झुमके" },
-  { src: "cat-ring", alt: "Diamond rings on a dark blue surface", w: 700, h: 467, name: "Rings", hi: "अंगूठी" },
-  { src: "cat-bangles", alt: "Ornate gold bangles on a dark background", w: 700, h: 468, name: "Bangles", hi: "चूड़ियाँ" },
-  { src: "cat-pendant", alt: "Gold pendant necklace with a diamond-shaped design on a dark patterned surface", w: 700, h: 700, name: "Pendants", hi: "पेंडेंट" },
-  { src: "cat-bracelet", alt: "Gold bracelets on a reflective surface", w: 700, h: 1050, name: "Bracelets", hi: "ब्रेसलेट" },
+const CATEGORY_LIST = Object.values(CATEGORY_ASSETS);
+
+const PRESERVATION_ITEMS = [
+  { icon: "diamond", label: "Stones and their arrangement" },
+  { icon: "palette", label: "Metal colour and finish" },
+  { icon: "texture", label: "Motifs and patterns" },
+  { icon: "link", label: "Chain structure" },
+  { icon: "straighten", label: "Overall proportions", span: true },
 ];
 
-export default function Landing() {
+const BENEFITS = [
+  {
+    icon: "savings",
+    title: "Save photography costs",
+    desc: "Produce studio-grade imagery directly from your existing shop or workshop photos.",
+  },
+  {
+    icon: "photo_library",
+    title: "Create catalogue-ready images",
+    desc: "Remove shop clutter, display stands, and price tags for clean product listings.",
+  },
+  {
+    icon: "view_quilt",
+    title: "Consistent presentation",
+    desc: "Keep lighting, surface tone, and framing uniform across your entire collection.",
+  },
+  {
+    icon: "share",
+    title: "Ready for online and social selling",
+    desc: "Export crisp visuals suited for WhatsApp catalogues, marketplaces, and storefronts.",
+  },
+];
+
+export default function LandingPage() {
   return (
-    <>
-      <a className="skip" href="#main">Skip to content</a>
-      <Promo />
-      <header className="top">
-        <div className="wrap top-inner">
-          <nav className="nav-left" aria-label="Primary">
-            <a href="#pieces">Pieces</a>
-            <a href="#looks">Looks</a>
-            <a href="#how">How it works</a>
-          </nav>
-          <a className="brand" href="/" aria-label="Home"><span className="mark"><BrandMark /></span><span className="wordmark"><BrandName /></span></a>
-          <div className="nav-right">
-            <a className="link" href="#pricing">Pricing</a>
-            <SignInButton />
-            <StartButton className="btn small" variant="cta" />
-          </div>
-        </div>
-      </header>
+    <MarketingShell>
+      {/* Hero Split */}
+      <section className="max-w-7xl mx-auto px-gutter-lg lg:px-12 py-14 lg:py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
+          <div className="lg:col-span-6 flex flex-col gap-6">
+            <span className="font-label text-label-md uppercase tracking-widest text-light-secondary">
+              AI JEWELLERY PHOTOGRAPHY STUDIO
+            </span>
+            <h1 className="font-headline text-display-lg-mobile lg:text-display-lg text-light-on-surface text-balance">
+              Your jewellery deserves a better photograph.
+            </h1>
+            <p className="font-body text-body-lg text-light-on-surface-variant max-w-prose text-pretty">
+              Turn everyday jewellery photos into professional studio-quality catalogue images. No photography studio,
+              expensive equipment, or complicated editing required.
+            </p>
 
-      <main id="main">
-        <section className="hero" aria-label="Introduction">
-          <div className="wrap hero-grid">
-            <div className="hero-copy">
-              <HeroTitle />
-              <HeroText />
-              <div className="hero-cta">
-                <StartButton className="btn gold" variant="cta" />
-                <a className="btn outline-gold" href="#looks">See the looks</a>
+            <div className="flex flex-wrap items-center gap-4 pt-2">
+              <Link
+                href="/create-account"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded bg-light-primary text-light-on-primary hover:bg-deep-charcoal/90 font-label text-label-lg transition-colors duration-state-change"
+              >
+                Create your first photo
+              </Link>
+              <Link
+                href="/examples"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container font-label text-label-lg transition-colors duration-state-change"
+              >
+                Explore the transformations
+              </Link>
+            </div>
+
+            <div className="pt-4 border-t border-light-outline-variant grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="flex items-center gap-2 text-light-on-surface-variant">
+                <span className="material-symbols-outlined text-title-md text-light-secondary" aria-hidden="true">check_circle</span>
+                <span className="font-body text-body-sm">3 free photos to start</span>
               </div>
-              <p className="hero-note">No studio, no model, no photographer. Most photos are ready in about a minute.</p>
+              <div className="flex items-center gap-2 text-light-on-surface-variant">
+                <span className="material-symbols-outlined text-title-md text-light-secondary" aria-hidden="true">credit_card_off</span>
+                <span className="font-body text-body-sm">No credit card required</span>
+              </div>
+              <div className="flex items-center gap-2 text-light-on-surface-variant">
+                <span className="material-symbols-outlined text-title-md text-light-secondary" aria-hidden="true">storefront</span>
+                <span className="font-body text-body-sm">Designed for jewellery retailers</span>
+              </div>
             </div>
-            <HeroCarousel />
           </div>
-        </section>
 
-        <div className="strip" aria-label="Pieces we photograph">
-          <div className="wrap strip-inner"><span>Necklaces</span><i></i><span>Earrings</span><i></i><span>Rings</span><i></i><span>Bangles</span><i></i><span>Bracelets</span><i></i><span>Pendants</span><i></i><span>Anklets</span><i></i><span>Maang tikka</span></div>
+          <div className="lg:col-span-6">
+            <HomeHeroCompare />
+          </div>
         </div>
+      </section>
 
-        <section className="facts" id="facts" aria-labelledby="facts-h">
-          <div className="wrap">
-            <div className="sec-head">
-              <h2 id="facts-h">Customers now look at your jewellery online before they walk into your shop</h2>
-              <p className="muted">Your photographs are your shop window. These figures are from a PTI report published in YourStory, 18 October 2025.</p>
-            </div>
-            <ul className="fact-list">
-              <li><b className="fact-num">73%</b><p>of Indian consumers begin their product discovery online, even for jewellery. 53% still go to a store to close the purchase.</p><small>FICCI–Deloitte report, as cited by PTI</small></li>
-              <li><b className="fact-num">8–10%</b><p>of India&apos;s jewellery sales already happen online, and over 85% still happen in stores. Online is growing faster than stores.</p><small>Industry estimate quoted by PTI</small></li>
-              <li><b className="fact-num">$91bn</b><p>is the size of India&apos;s jewellery market in 2025, forecast to reach $146bn by 2030.</p><small>Market size and forecast as reported by PTI</small></li>
-            </ul>
-            <p className="fact-source"><a href="https://yourstory.com/2025/10/indias-gold-rush-goes-digital-as-consumers-warm-up" target="_blank" rel="noopener noreferrer">Read the source: India&apos;s gold rush goes digital as consumers warm up to the idea of buying jewellery online</a></p>
+      {/* Jewellery Categories */}
+      <section className="bg-light-surface-container-low border-y border-light-outline-variant py-section-sm lg:py-section-lg">
+        <div className="max-w-7xl mx-auto px-gutter-lg lg:px-12">
+          <div className="max-w-2xl mb-10">
+            <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance mb-3">
+              Every piece deserves its own spotlight.
+            </h2>
+            <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
+              From everyday essentials to intricate bridal jewellery, create professional imagery for your collection.
+            </p>
           </div>
-        </section>
 
-        <section className="wrap pieces" id="pieces" aria-labelledby="pieces-h">
-          <div className="sec-head">
-            <h2 id="pieces-h">Every piece you sell</h2>
-            <p className="muted">From a single ring to a full bridal set. Choose the piece, add your photo, and we handle the rest.</p>
-          </div>
-          <ul className="arches">
-            {PIECES.map((p) => (
-              <li key={p.src}>
-                <StartButton className="" ><span className="arch-img"><img src={`/img/${p.src}.webp`} alt={p.alt} width={p.w} height={p.h} loading="lazy" /></span><span className="name">{p.name}</span><span className="deva" lang="hi">{p.hi}</span></StartButton>
-              </li>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
+            {CATEGORY_LIST.map((cat) => (
+              <article
+                key={cat.key}
+                className="bg-light-surface-container-lowest border border-light-outline-variant hover:border-champagne-gold rounded-md p-4 flex items-center gap-4 transition-colors duration-state-change"
+              >
+                <img
+                  src={cat.image}
+                  alt={cat.alt}
+                  loading="lazy"
+                  className="w-20 h-20 rounded object-cover shrink-0 bg-light-surface-container-low"
+                />
+                <div className="flex flex-col gap-1">
+                  <h3 className="font-title text-title-md text-light-on-surface">{cat.label}</h3>
+                  <p className="font-body text-body-sm text-light-on-surface-variant">{cat.shortDesc}</p>
+                </div>
+              </article>
             ))}
-          </ul>
-        </section>
-
-        <section className="looks" id="looks" aria-labelledby="looks-h">
-          <div className="wrap">
-            <div className="sec-head on-dark">
-              <h2 id="looks-h">Eight looks, one photo</h2>
-              <p>Each look is tuned for the way jewellery is really sold: on pure white for marketplaces, on a bust, on a model, on silk, or close enough to count the stones.</p>
-            </div>
-            <LooksRail />
-            <p className="rail-note">Sample photography showing the style of each look.</p>
           </div>
-        </section>
-
-        <section className="wrap how" id="how" aria-labelledby="how-h">
-          <h2 id="how-h">Three steps, no equipment</h2>
-          <ol className="steps">
-            <li><h3>Upload a photo</h3><p>Any angle, any light. A phone photo at the counter is enough, even with the bust and the price tag in it.</p></li>
-            <li><h3>Choose a look</h3><p>Clean studio, macro detail, flat lay, bridal editorial and more, in the size you need for your catalogue, Instagram or a story.</p></li>
-            <li><h3>Download the photo</h3><p>High-resolution files, ready for your website, your WhatsApp catalogue and your ads.</p></li>
-          </ol>
-        </section>
-
-        <section className="fidelity" aria-labelledby="fid-h">
-          <div className="wrap fid-grid">
-            <figure className="fid-photo">
-              <img src="/img/feature-detail.webp" width={1300} height={868} loading="lazy" alt="Kundan necklace and earring set with white gemstones displayed on a dark mirrored surface" />
-              <figcaption>Every stone, setting and link matters to the customer who buys it.</figcaption>
-            </figure>
-            <div>
-              <h2 id="fid-h">Your design stays exactly as it is</h2>
-              <p>Customers buy the piece they see. So every render is compared against your original photo, and if something has drifted we try again. If we still can&apos;t match it, you are not charged.</p>
-              <dl className="kept">
-                <div><dt>Stones</dt><dd>The same count, cut and colour, in the same arrangement.</dd></div>
-                <div><dt>Metal</dt><dd>Antique gold stays antique gold. Oxidised silver stays oxidised.</dd></div>
-                <div><dt>Chain and motifs</dt><dd>Every link, drop, clasp and filigree line.</dd></div>
-                <div><dt>Scale</dt><dd>Proportions that match the real piece, not a prettier one.</dd></div>
-              </dl>
-            </div>
-          </div>
-        </section>
-
-        <Showcase />
-
-        <section className="pricing" id="pricing" aria-labelledby="price-h">
-          <div className="wrap">
-            <h2 id="price-h">Pay for photos, not subscriptions</h2>
-            <p className="pricing-sub">One credit makes one Standard photo. Premium photos use two credits and are compared against a second render. Credits never expire.</p>
-            <PricingTable />
-          </div>
-        </section>
-
-        <section className="wrap faq" id="faq" aria-labelledby="faq-h">
-          <h2 id="faq-h">Questions jewellers ask</h2>
-          <div className="faq-list">
-            <details><summary>What kind of photo works best?</summary><p>A sharp, well-lit photo where the whole piece is visible. Phone photos are fine. The background doesn&apos;t matter, because we replace it.</p></details>
-            <details><summary>How long does it take?</summary><p>Most photos take under a minute. Premium photos take a little longer because they are rendered twice and compared. You can leave the page and come back; finished photos wait in My photos.</p></details>
-            <details><summary>What if the piece looks different in the result?</summary><p>Tell us from My photos with Report a problem and we will review it. Photos that fail our match check are never charged.</p></details>
-            <details><summary>Which pieces can I photograph?</summary><p>Necklaces and necklace sets, earrings, rings, bangles, bracelets, pendants, anklets and maang tikka.</p></details>
-            <details><summary>Can I get the photo in other sizes?</summary><p>Yes. Choose Catalogue (3:4), Instagram (1:1), Lookbook (16:9) or Story (9:16) when you create the photo.</p></details>
-          </div>
-        </section>
-
-        <section className="closing" aria-labelledby="close-h">
-          <img src="/img/closing.webp" alt="" width={1300} height={1625} loading="lazy" />
-          <div className="wrap closing-inner">
-            <h2 id="close-h">Your next catalogue is one photo away</h2>
-            <StartButton className="btn gold" />
-          </div>
-        </section>
-      </main>
-
-      <footer className="foot">
-        <div className="wrap foot-inner">
-          <span className="wordmark"><BrandName /></span>
-          <span>AI photoshoots for jewellers</span>
-          <span className="muted-gold">Sample photography by Pexels photographers</span>
         </div>
-      </footer>
-      <ThemePicker />
-      <LoginFromQuery />
-    </>
+      </section>
+
+      {/* Photography Styles */}
+      <section id="styles" className="max-w-7xl mx-auto px-gutter-lg lg:px-12 py-section-sm lg:py-section-lg">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+          <div className="max-w-2xl">
+            <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance mb-3">
+              One photograph. Different studio looks.
+            </h2>
+            <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
+              Choose the presentation that suits your catalogue, marketplace, or brand.
+            </p>
+          </div>
+          <Link href="/styles" className="font-label text-label-lg text-light-secondary hover:underline shrink-0">
+            Explore all styles
+          </Link>
+        </div>
+
+        <StylesCards />
+      </section>
+
+      {/* How It Works */}
+      <section id="how-it-works" className="bg-light-surface-container-low border-y border-light-outline-variant py-section-sm lg:py-section-lg">
+        <div className="max-w-7xl mx-auto px-gutter-lg lg:px-12">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
+            <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance max-w-2xl">
+              From shop photo to studio image in three steps.
+            </h2>
+            <Link href="/how-it-works" className="font-label text-label-lg text-light-secondary hover:underline shrink-0">
+              See full walkthrough
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+            <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-5">
+              <div className="h-36 rounded bg-light-surface border border-dashed border-champagne-gold flex flex-col items-center justify-center gap-2 p-4 text-center">
+                <span className="material-symbols-outlined text-headline-md text-light-secondary" aria-hidden="true">add_photo_alternate</span>
+                <span className="font-label text-label-md text-light-on-surface">Drop phone or shop photo</span>
+              </div>
+              <div className="flex flex-col gap-2">
+                <span className="font-mono text-mono-sm text-light-secondary">Step 1 — Upload your jewellery</span>
+                <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
+                  Choose a photo from your phone or computer. Even an ordinary shop photograph can work.
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-5">
+              <div className="h-36 rounded bg-light-surface border border-light-outline-variant p-4 flex flex-col justify-center gap-2">
+                <div className="flex items-center justify-between px-3 py-2 rounded bg-light-surface-container-lowest border border-champagne-gold">
+                  <span className="font-label text-label-md text-light-on-surface">Classic Studio</span>
+                  <span className="material-symbols-outlined text-title-sm text-light-secondary" aria-hidden="true">check</span>
+                </div>
+                <div className="flex items-center justify-between px-3 py-2 rounded bg-light-surface-container-lowest border border-light-outline-variant">
+                  <span className="font-label text-label-md text-light-on-surface-variant">3:4 Catalogue</span>
+                  <span className="font-mono text-mono-sm text-light-on-surface-variant">1 credit</span>
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <span className="font-mono text-mono-sm text-light-secondary">Step 2 — Choose your look</span>
+                <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
+                  Select your preferred photography style and image format.
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-5">
+              <div className="h-36 rounded bg-light-surface border border-light-outline-variant p-4 flex items-center justify-between gap-4">
+                <img src="/img/cat-ring.webp" alt="Finished studio ring photo" className="w-24 h-24 rounded object-cover border border-light-outline-variant" />
+                <div className="flex-1 flex flex-col gap-2">
+                  <span className="font-label text-label-md text-light-on-surface">Ready for catalogue</span>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-md w-fit">
+                    <span className="material-symbols-outlined text-title-sm" aria-hidden="true">download</span>
+                    Download
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <span className="font-mono text-mono-sm text-light-secondary">Step 3 — Generate and download</span>
+                <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
+                  Review your finished image and download it for your catalogue, website, or social media.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Jewellery Design Preservation */}
+      <section className="max-w-7xl mx-auto px-gutter-lg lg:px-12 py-section-sm lg:py-section-lg">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          <div className="lg:col-span-6 grid grid-cols-2 gap-4">
+            <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3 flex flex-col gap-2">
+              <img src={HERO_BEFORE_IMG} alt="Original jewellery shop photograph" className="w-full aspect-[4/3] object-cover rounded" />
+              <span className="font-label text-label-md text-light-on-surface-variant">Original jewellery</span>
+            </div>
+            <div className="bg-light-surface-container-lowest border border-champagne-gold rounded-md p-3 flex flex-col gap-2">
+              <img src={HERO_AFTER_IMG} alt="Generated studio result preserving original jewellery" className="w-full aspect-[4/3] object-cover rounded" />
+              <span className="font-label text-label-md text-light-secondary">Studio result</span>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 flex flex-col gap-6">
+            <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance">
+              Beautiful photography. Your original design.
+            </h2>
+            <p className="font-body text-body-lg text-light-on-surface-variant text-pretty">
+              Your jewellery is the product. The photography should enhance its presentation, not change what makes it unique.
+            </p>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              {PRESERVATION_ITEMS.map((item) => (
+                <li
+                  key={item.label}
+                  className={`flex items-center gap-3 p-3 rounded bg-light-surface-container-lowest border border-light-outline-variant ${
+                    item.span ? "sm:col-span-2" : ""
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-title-lg text-light-secondary" aria-hidden="true">{item.icon}</span>
+                  <span className="font-label text-label-lg text-light-on-surface">{item.label}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* Benefits */}
+      <section className="bg-light-surface-container-low border-y border-light-outline-variant py-section-sm lg:py-section-lg">
+        <div className="max-w-7xl mx-auto px-gutter-lg lg:px-12">
+          <div className="max-w-2xl mb-10">
+            <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance">
+              A professional photoshoot, without the studio.
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+            {BENEFITS.map((b) => (
+              <article key={b.title} className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-3">
+                <span className="material-symbols-outlined text-headline-md text-light-secondary" aria-hidden="true">{b.icon}</span>
+                <h3 className="font-title text-title-md text-light-on-surface">{b.title}</h3>
+                <p className="font-body text-body-sm text-light-on-surface-variant">{b.desc}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Examples Gallery */}
+      <section id="examples" className="max-w-7xl mx-auto px-gutter-lg lg:px-12 py-section-sm lg:py-section-lg">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+          <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance">
+            See what Zevar Studio can create.
+          </h2>
+          <Link href="/examples" className="font-label text-label-lg text-light-secondary hover:underline shrink-0">
+            Open full gallery
+          </Link>
+        </div>
+        <ExamplesGallery />
+      </section>
+
+      {/* Pricing */}
+      <section id="pricing" className="bg-light-surface-container-low border-y border-light-outline-variant py-section-sm lg:py-section-lg">
+        <div className="max-w-7xl mx-auto px-gutter-lg lg:px-12">
+          <div className="max-w-2xl mb-10">
+            <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance mb-3">
+              Pay for photos, not subscriptions.
+            </h2>
+            <p className="font-body text-body-md text-light-on-surface-variant text-pretty">
+              Choose the credits you need. Create images when your business needs them.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
+            <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex items-start gap-3">
+              <span className="material-symbols-outlined text-title-lg text-light-secondary" aria-hidden="true">photo</span>
+              <div>
+                <span className="font-title text-title-sm text-light-on-surface block">Standard photo</span>
+                <span className="font-body text-body-sm text-light-on-surface-variant">Uses 1 credit per image</span>
+              </div>
+            </div>
+            <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex items-start gap-3">
+              <span className="material-symbols-outlined text-title-lg text-light-secondary" aria-hidden="true">auto_awesome</span>
+              <div>
+                <span className="font-title text-title-sm text-light-on-surface block">Premium photo</span>
+                <span className="font-body text-body-sm text-light-on-surface-variant">Uses 2 credits per image</span>
+              </div>
+            </div>
+            <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex items-start gap-3">
+              <span className="material-symbols-outlined text-title-lg text-light-secondary" aria-hidden="true">all_inclusive</span>
+              <div>
+                <span className="font-title text-title-sm text-light-on-surface block">No expiry</span>
+                <span className="font-body text-body-sm text-light-on-surface-variant">Credits do not expire under the current offer</span>
+              </div>
+            </div>
+          </div>
+
+          <PricingPacksGrid />
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section id="faq" className="max-w-4xl mx-auto px-gutter-lg lg:px-12 py-section-sm lg:py-section-lg">
+        <div className="flex items-end justify-between gap-4 mb-8">
+          <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance">
+            Frequently asked questions
+          </h2>
+          <Link href="/faq" className="font-label text-label-lg text-light-secondary hover:underline shrink-0">
+            View all FAQs
+          </Link>
+        </div>
+
+        <div className="flex flex-col divide-y divide-light-outline-variant border-y border-light-outline-variant">
+          <details className="py-5 group" open>
+            <summary className="flex items-center justify-between cursor-pointer list-none font-title text-title-md text-light-on-surface">
+              <span>Does Zevar Studio change the design of my jewellery?</span>
+              <span className="material-symbols-outlined text-title-lg text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+            </summary>
+            <p className="pt-3 font-body text-body-md text-light-on-surface-variant text-pretty">
+              The original jewellery piece remains the priority. Zevar Studio focuses on improving the background, lighting,
+              and photographic presentation while retaining your stone arrangement, metal colour, motifs, and proportions.
+            </p>
+          </details>
+          <details className="py-5 group">
+            <summary className="flex items-center justify-between cursor-pointer list-none font-title text-title-md text-light-on-surface">
+              <span>What kind of photos can I upload?</span>
+              <span className="material-symbols-outlined text-title-lg text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+            </summary>
+            <p className="pt-3 font-body text-body-md text-light-on-surface-variant text-pretty">
+              You can upload smartphone photos taken inside a shop, images on a display bust, or photos with a cluttered
+              background or price tag. Clear, well-lit source photos give the cleanest results.
+            </p>
+          </details>
+          <details className="py-5 group">
+            <summary className="flex items-center justify-between cursor-pointer list-none font-title text-title-md text-light-on-surface">
+              <span>How do credits work?</span>
+              <span className="material-symbols-outlined text-title-lg text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+            </summary>
+            <p className="pt-3 font-body text-body-md text-light-on-surface-variant text-pretty">
+              You start with 3 free photos with no card required. One Standard photo uses 1 credit, and one Premium photo
+              uses 2 credits. Purchased credits do not expire under the current offer.
+            </p>
+          </details>
+        </div>
+      </section>
+    </MarketingShell>
   );
 }

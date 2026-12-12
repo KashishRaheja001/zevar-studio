@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zevar Studio — All Screens Overview (50 Screens)</title>
+  <style>
+    :root {
+      --bg: #F8F6F1;
+      --surface: #FFFFFF;
+      --surface-alt: #F1EDE5;
+      --border: #E8E3DA;
+      --text: #242321;
+      --muted: #77736D;
+      --gold: #C6A56B;
+      --gold-dark: #A88A54;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(248, 246, 241, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .brand span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    input[type="search"] {
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      min-width: 210px;
+      outline: none;
+    }
+    input[type="search"]:focus {
+      border-color: var(--gold);
+    }
+    .btn-group {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .btn-group button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .btn-group button.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+    main {
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(640px, 1fr));
+      gap: 24px;
+    }
+    .grid.single-col {
+      grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-title h2 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .link-btn {
+      font-size: 12px;
+      color: var(--text);
+      text-decoration: none;
+      padding: 5px 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      cursor: pointer;
+    }
+    .link-btn:hover {
+      border-color: var(--gold);
+      background: var(--surface-alt);
+    }
+    .previews {
+      display: flex;
+      gap: 16px;
+      padding: 16px;
+      background: var(--surface-alt);
+      align-items: flex-start;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .frame-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .frame-label {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .desktop-box {
+      width: 400px;
+      height: 250px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+      position: relative;
+      cursor: pointer;
+    }
+    .desktop-box iframe {
+      width: 1440px;
+      height: 900px;
+      border: 0;
+      transform: scale(0.277778);
+      transform-origin: 0 0;
+      pointer-events: none;
+    }
+    .mobile-box {
+      width: 130px;
+      height: 250px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #fff;
+      position: relative;
+      cursor: pointer;
+    }
+    .mobile-box iframe {
+      width: 390px;
+      height: 750px;
+      border: 0;
+      transform: scale(0.333333);
+      transform-origin: 0 0;
+      pointer-events: none;
+    }
+    .frame-overlay {
+      position: absolute;
+      inset: 0;
+      background: transparent;
+    }
+    .desktop-box:hover, .mobile-box:hover {
+      outline: 2px solid var(--gold);
+    }
+    /* Modal */
+    dialog {
+      width: 94vw;
+      height: 92vh;
+      max-width: 1600px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0;
+      background: var(--surface);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.25);
+    }
+    dialog::backdrop {
+      background: rgba(36, 35, 33, 0.55);
+      backdrop-filter: blur(3px);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .modal-body {
+      width: 100%;
+      height: calc(100% - 53px);
+      display: flex;
+      justify-content: center;
+      background: var(--surface-alt);
+    }
+    .modal-body iframe {
+      border: 0;
+      height: 100%;
+      background: #fff;
+    }
+    .modal-body iframe.desktop-full {
+      width: 100%;
+    }
+    .modal-body iframe.mobile-full {
+      width: 412px;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: 1fr; }
+      .desktop-box { width: 100%; max-width: 340px; height: 212px; }
+      .desktop-box iframe { transform: scale(0.236); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Zevar Studio — All Screens</h1>
+      <span id="countLabel">25 screens (50 views)</span>
+    </div>
+    <div class="controls">
+      <input type="search" id="search" placeholder="Filter screens (e.g. pricing, upload, auth)..." />
+      <div class="btn-group" id="groupFilter">
+        <button class="active" data-group="all">All</button>
+        <button data-group="Marketing">Marketing</button>
+        <button data-group="Auth">Auth</button>
+        <button data-group="Studio">Studio Flow</button>
+        <button data-group="Account">Library & Account</button>
+      </div>
+      <div class="btn-group" id="modeFilter">
+        <button class="active" data-mode="both">Desktop + Mobile</button>
+        <button data-mode="desktop">Desktop</button>
+        <button data-mode="mobile">Mobile</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <dialog id="previewModal">
+    <div class="modal-head">
+      <strong id="modalTitle">Screen Preview</strong>
+      <div class="card-actions">
+        <a id="modalNewTab" class="link-btn" href="#" target="_blank" rel="noopener">Open in New Tab ↗</a>
+        <button class="link-btn" id="closeModal">Close ✕</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <iframe id="modalFrame" src="about:blank"></iframe>
+    </div>
+  </dialog>
+
+  <script>
+    const screens = [
+      { name: "Homepage", slug: "zevar_studio_homepage", group: "Marketing" },
+      { name: "How It Works", slug: "zevar_studio_how_it_works", group: "Marketing" },
+      { name: "Examples Gallery", slug: "zevar_studio_examples_gallery", group: "Marketing" },
+      { name: "Photography Styles", slug: "zevar_studio_photography_styles", group: "Marketing" },
+      { name: "Pricing", slug: "zevar_studio_pricing", group: "Marketing" },
+      { name: "FAQ", slug: "zevar_studio_faq", group: "Marketing" },
+
+      { name: "Sign In", slug: "zevar_studio_sign_in", group: "Auth" },
+      { name: "Create Account", slug: "zevar_studio_create_account", group: "Auth" },
+      { name: "Check Your Inbox", slug: "zevar_studio_check_your_inbox", group: "Auth" },
+      { name: "Forgot Password", slug: "zevar_studio_forgot_password", group: "Auth" },
+      { name: "Reset Password", slug: "zevar_studio_reset_password", group: "Auth" },
+      { name: "Onboarding", slug: "zevar_studio_onboarding", group: "Auth" },
+
+      { name: "App Dashboard", slug: "zevar_studio_app_dashboard", group: "Studio" },
+      { name: "Upload Photo", slug: "zevar_studio_upload_photo", group: "Studio" },
+      { name: "Select Category", slug: "zevar_studio_select_category", group: "Studio" },
+      { name: "Select Style", slug: "zevar_studio_select_style", group: "Studio" },
+      { name: "Output Settings", slug: "zevar_studio_output_settings", group: "Studio" },
+      { name: "Review & Generate", slug: "zevar_studio_review_generate", group: "Studio" },
+      { name: "Generating", slug: "zevar_studio_generating", group: "Studio" },
+      { name: "Generated Result", slug: "zevar_studio_generated_result", group: "Studio" },
+
+      { name: "My Photos", slug: "zevar_studio_my_photos", group: "Account" },
+      { name: "Photo Detail", slug: "zevar_studio_photo_detail", group: "Account" },
+      { name: "Credits", slug: "zevar_studio_credits", group: "Account" },
+      { name: "Buy Credits", slug: "zevar_studio_buy_credits", group: "Account" },
+      { name: "Account Settings", slug: "zevar_studio_account_settings", group: "Account" }
+    ];
+
+    let activeGroup = "all";
+    let activeMode = "both";
+    let searchQuery = "";
+
+    const grid = document.getElementById("grid");
+    const countLabel = document.getElementById("countLabel");
+    const modal = document.getElementById("previewModal");
+    const modalFrame = document.getElementById("modalFrame");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalNewTab = document.getElementById("modalNewTab");
+
+    function openPreview(title, path, isMobile) {
+      modalTitle.textContent = title;
+      modalNewTab.href = path;
+      modalFrame.className = isMobile ? "mobile-full" : "desktop-full";
+      modalFrame.src = path;
+      modal.showModal();
+    }
+
+    document.getElementById("closeModal").addEventListener("click", () => {
+      modal.close();
+      modalFrame.src = "about:blank";
+    });
+
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) {
+        modal.close();
+        modalFrame.src = "about:blank";
+      }
+    });
+
+    function render() {
+      const filtered = screens.filter((s) => {
+        const matchGroup = activeGroup === "all" || s.group === activeGroup;
+        const matchSearch =
+          !searchQuery ||
+          s.name.toLowerCase().includes(searchQuery) ||
+          s.slug.toLowerCase().includes(searchQuery) ||
+          s.group.toLowerCase().includes(searchQuery);
+        return matchGroup && matchSearch;
+      });
+
+      grid.classList.toggle("single-col", activeMode !== "both");
+      const viewsCount = filtered.length * (activeMode === "both" ? 2 : 1);
+      countLabel.textContent = `${filtered.length} screens (${viewsCount} views)`;
+
+      grid.innerHTML = "";
+      for (const s of filtered) {
+        const desktopPath = `./${s.slug}/code.html`;
+        const mobilePath = `./${s.slug}_mobile/code.html`;
+
+        const card = document.createElement("article");
+        card.className = "card";
+
+        card.innerHTML = `
+          <div class="card-header">
+            <div class="card-title">
+              <h2>${s.name}</h2>
+              <span class="badge">${s.group}</span>
+            </div>
+            <div class="card-actions">
+              ${activeMode !== "mobile" ? `<a class="link-btn" href="${desktopPath}" target="_blank" rel="noopener">Desktop ↗</a>` : ""}
+              ${activeMode !== "desktop" ? `<a class="link-btn" href="${mobilePath}" target="_blank" rel="noopener">Mobile ↗</a>` : ""}
+            </div>
+          </div>
+          <div class="previews">
+            ${activeMode !== "mobile" ? `
+              <div class="frame-wrap">
+                <div class="frame-label"><span>Desktop (1440×900)</span><span>Click to expand</span></div>
+                <div class="desktop-box" data-title="${s.name} — Desktop" data-path="${desktopPath}" data-mobile="false">
+                  <iframe src="${desktopPath}" loading="lazy" tabindex="-1"></iframe>
+                  <div class="frame-overlay"></div>
+                </div>
+              </div>
+            ` : ""}
+            ${activeMode !== "desktop" ? `
+              <div class="frame-wrap">
+                <div class="frame-label"><span>Mobile (390px)</span></div>
+                <div class="mobile-box" data-title="${s.name} — Mobile" data-path="${mobilePath}" data-mobile="true">
+                  <iframe src="${mobilePath}" loading="lazy" tabindex="-1"></iframe>
+                  <div class="frame-overlay"></div>
+                </div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+
+        card.querySelectorAll("[data-path]").forEach((el) => {
+          el.addEventListener("click", () => {
+            openPreview(el.dataset.title, el.dataset.path, el.dataset.mobile === "true");
+          });
+        });
+
+        grid.appendChild(card);
+      }
+    }
+
+    document.getElementById("search").addEventListener("input", (e) => {
+      searchQuery = e.target.value.trim().toLowerCase();
+      render();
+    });
+
+    document.getElementById("groupFilter").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-group]");
+      if (!btn) return;
+      activeGroup = btn.dataset.group;
+      document.querySelectorAll("#groupFilter button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      render();
+    });
+
+    document.getElementById("modeFilter").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-mode]");
+      if (!btn) return;
+      activeMode = btn.dataset.mode;
+      document.querySelectorAll("#modeFilter button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

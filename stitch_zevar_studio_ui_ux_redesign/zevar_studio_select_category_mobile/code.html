@@ -1,0 +1,262 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Select Category — Zevar Studio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-ivory': '#F8F6F1',
+        'soft-cream': '#F1EDE5',
+        'pure-white': '#FFFFFF',
+        'champagne-gold': '#C6A56B',
+        'muted-gold': '#A88A54',
+        'deep-charcoal': '#242321',
+        'secondary-text': '#77736D',
+        'light-border': '#E8E3DA',
+        'subtle-background': '#EFEBE3',
+        'light-primary': '#242321',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#F1EDE5',
+        'light-on-primary-container': '#242321',
+        'light-secondary': '#755A28',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFEED7',
+        'light-on-secondary-container': '#271900',
+        'light-surface': '#F8F6F1',
+        'light-on-surface': '#242321',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFEBE3',
+        'light-surface-container': '#F1EDE5',
+        'light-surface-container-high': '#E8E3DA',
+        'light-on-surface-variant': '#605E5B',
+        'light-outline': '#77736D',
+        'light-outline-variant': '#E8E3DA',
+        'light-success': '#3A684C',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#CAFDD9',
+        'light-on-success-container': '#002110',
+        'light-warning': '#855303',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFEEDE',
+        'light-on-warning-container': '#2A1700',
+        'light-error': '#93000A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+        'light-info': '#2B4963',
+        'light-on-info': '#FFFFFF',
+        'light-info-container': '#E7F2FF',
+        'light-on-info-container': '#001D31',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '80px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"DM Serif Display"', 'sans-serif'],
+        'headline': ['"DM Serif Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"DM Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '58px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'display-md': ['40px', { lineHeight: '46px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.15px', fontWeight: '400' }],
+        'headline-md': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['17px', { lineHeight: '27px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '23px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&amp;family=Inter:wght@400;500;600&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-[884px] flex" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <aside class="hidden lg:flex lg:w-64 shrink-0 flex-col border-r border-light-outline-variant bg-light-surface-container-lowest min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <div class="h-16 px-6 border-b border-light-outline-variant flex items-center gap-3">
+      <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="25" height="25" rx="4" stroke="#242321" stroke-width="1.5"></rect>
+        <path d="M14 5.5L21.5 14L14 22.5L6.5 14L14 5.5Z" stroke="#A88A54" stroke-width="1.5"></path>
+        <path d="M14 9.5L17.5 14L14 18.5L10.5 14L14 9.5Z" fill="#242321"></path>
+      </svg>
+      <span class="font-label text-title-sm tracking-widest uppercase font-semibold">ZEVAR STUDIO</span>
+    </div>
+    <nav class="flex-1 p-4 flex flex-col gap-1">
+      <a href="../zevar-studio-dashboard/ZevarStudioDashboard.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><span class="material-symbols-outlined text-title-lg">home</span>Overview</a>
+      <a href="#" aria-current="page" class="flex items-center gap-3 px-3.5 py-2.5 rounded bg-light-surface-container text-light-on-surface font-label text-label-lg font-semibold"><span class="material-symbols-outlined text-title-lg text-light-secondary">add_photo_alternate</span>Create photo</a>
+      <a href="../zevar-studio-photos/ZevarStudioPhotos.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><span class="material-symbols-outlined text-title-lg">photo_library</span>My photos</a>
+      <a href="../zevar-studio-credits/ZevarStudioCredits.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><span class="material-symbols-outlined text-title-lg">toll</span>Credits</a>
+      <a href="../zevar-studio-settings/ZevarStudioSettings.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded text-light-on-surface-variant hover:bg-light-surface-container-low font-label text-label-lg"><span class="material-symbols-outlined text-title-lg">settings</span>Settings</a>
+    </nav>
+  </aside>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="h-16 border-b border-light-outline-variant bg-light-surface-container-lowest px-6 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="font-mono text-mono-sm text-light-secondary">Step 2 of 5</span>
+        <span class="font-title text-title-md text-light-on-surface">Jewellery category</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrDEmrKKnhdyhoXoJt32XGl0FX0lLwAx8SbY0Uacqx2-rdy6tv171ELEdZryvu9N0CPSZNWmMBzJvm1G7uCN8u6xzchKx442Uy7l0dHeGzDw3qc9sUtdx0FR-p74z3q2Tvs6-CJGObkFiU4PYGK6XzRPyHNzdLGuAw46TmT9YtyBBRcKnkYifv6rPgA8AKyvK1XL3qL36A63f3R4doRxyRzjVYHiqlB7kYg1ur7r3562xaNro_Lv_cU6KsAHQWza" alt="Uploaded reference" class="w-9 h-9 rounded object-cover border border-light-outline-variant">
+        <span class="hidden sm:inline font-label text-label-md text-light-on-surface-variant">Reference photo</span>
+      </div>
+    </header>
+
+    <main class="flex-1 p-6 lg:p-10 pb-24 lg:pb-10 max-w-5xl w-full mx-auto flex flex-col gap-8">
+      <div>
+        <h1 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface mb-1">What are we photographing?</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant">Select the category that best describes your jewellery.</p>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <button type="button" class="cat-opt p-3 rounded-md border-2 border-champagne-gold bg-light-surface-container-lowest text-left flex flex-col gap-2">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrD0skIKOlPc-LOAsCWc02EslEbDuxsXq2V-Hf-La8fCMjw4HmGVz3OjR3aQ4tbznF5MzAAa7RwoJ8GWXbGQLCZQRxfmvSUr2A_qn71pqES85HuU2uG7kVdTcLdzFzN3BBQBam84zBN3IF9nSQ68OH805JaB19xrmNpFYbZVYaiNMyHwkCsA3BO53Jvd4r41B4KNiEPucp9tViioplpsVg6FtOebQHlZ-V4J7g1amPBUPFpugKYfu-Is2JMycVOuDQ" alt="Necklace" class="w-full aspect-square object-cover rounded">
+          <span class="font-title text-title-sm text-light-on-surface">Necklace</span>
+        </button>
+        <button type="button" class="cat-opt p-3 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:border-champagne-gold text-left flex flex-col gap-2">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAGY8TUjkx7KEHwW9wWOA7crjWkJH4wM3cDX7aHhFuZtwRHo2jNC6tM3cydmtwysGi1ECghLPK4JZ0lKMlw0RQdkfr4VJxITSZMfAv7RCNNygHuwSuqvWAAdGkS1dKLssDZgGGS_w2_6AoppsRODr6JoXe7f1SepaqZstzxtbbnpPGrYkUgJbc7iAwOTI_EgB8S9foRbLAwVYuKQYZ578OZfB6Th1d4xW3yZBFV5kgtfE8knz3iLKgtstpEJmUB" alt="Necklace set" class="w-full aspect-square object-cover rounded">
+          <span class="font-title text-title-sm text-light-on-surface">Necklace set</span>
+        </button>
+        <button type="button" class="cat-opt p-3 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:border-champagne-gold text-left flex flex-col gap-2">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAIiiYCZcdaUVDj9gEty5GlTCmJaIq9v75uxhGccFDKZW3J_9oDVO6jO2-F9go8NMNd4wSHAFlp9uutPXrKcDJfD-tPgNlsqx-vQllYYtC-gpd2A_OqXjWOD0wqgRxDCYWMp_H53h4bKkBl7VSSk1nBOq1SxqPL61_a804zUkM0RLqZYgqlEPu9_BurRfu3oVinC3S5299IfDvAj_fvcFPuSAuHq26HT5lBsQ6mKoIVMjQdLduEvqImNu1WfESa395KUw" alt="Earrings" class="w-full aspect-square object-cover rounded">
+          <span class="font-title text-title-sm text-light-on-surface">Earrings</span>
+        </button>
+        <button type="button" class="cat-opt p-3 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:border-champagne-gold text-left flex flex-col gap-2">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDkNLEEYixb12SJUToAL4wFOsKdYXtup-4AmY4y2vVk79QtytIP1qTvS2E1xCtm5hCKVb0TZxXupAswJg1g7Qz6dlS7jFrWPg0rbaM4Nvulz7YxcPT2sic9g2_0-0fOCYKzxsMXez-huQn-_dVAtwtZXJWnDrZGP0a8nYMfgP__OtL9ph42uQ4L79_YDTrVvt9AGpIR6GW9qhoc2fd2KQvKa3QQjLyMaKTbg8ZeAnbOwEYavgAXEk_kKMQ" alt="Rings" class="w-full aspect-square object-cover rounded">
+          <span class="font-title text-title-sm text-light-on-surface">Rings</span>
+        </button>
+        <button type="button" class="cat-opt p-3 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:border-champagne-gold text-left flex flex-col gap-2">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCCJRtyP-_5vtlWkMlnKeFn4rrOQMLCV-QIkNAX6oimrTMGJZRdyTf5SKhHma7ExxRtPGzdtp0LRoCNMT60ROuY-l-HsAmISwiEVm-FIqNk7ia0HvnN4_dCzhI6wh0JehewrOARumJR3DO7ENDemKMZpmJjXkiFzaIVQWx0lwqbgZacbzBmNfuM3baTh-3bEN9A0lG9drQ0cX9TF1fKm1HkQQIg4KkuIR2ivyuQj6GxHxeKxqfMlodWQTK4Ew" alt="Bangles" class="w-full aspect-square object-cover rounded">
+          <span class="font-title text-title-sm text-light-on-surface">Bangles</span>
+        </button>
+        <button type="button" class="cat-opt p-3 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:border-champagne-gold text-left flex flex-col gap-2">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDufon7kxmzbgpP1K-1eXrLgwvHmxajwpyiSSf9LDSka17PiAM3e6n9CuucwyLz04WPLROGJSHHWcAIYX6MijTbhW-bjxTPQBAXdzanuvHf_WPTKZrMDy5Q8ua5lxYdflEnCPYPtfL5uEvUo2o8dRAezf-xRZFuJCoaISm1ouDx4fq7wHes6YKRD_Wyr1k0LSZwWbptCjY-heGFAn0wueoyD-XKJBy3SogYI1zEjrIlhHL29V_vt0Km0HFWfA5JNQ" alt="Bracelets" class="w-full aspect-square object-cover rounded">
+          <span class="font-title text-title-sm text-light-on-surface">Bracelets</span>
+        </button>
+        <button type="button" class="cat-opt p-3 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:border-champagne-gold text-left flex flex-col gap-2">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBnUpKeabkEueAswPxY2MpBz9xYKo2lge6JQMjyamW6o-UADDOrm1RA2nNt2vZWNzlChdGO_VrWa4gnYyX-4yL_SrjrB59UFspswWPQ6SgkL1JMqT53UOMMNGNu44Y4JVLpAhEwDBWSzKmFxA63l-4H0Xx3LDkMyvsEEwOcrf6oGSmj5jKZytlYYzi7PonbWOcrEG4gPnNnPZTV-vnKs5mf-SsIXBSe8eZPLuOxnLA3QrgmM2YkHtmSGiFdFxg" alt="Pendants" class="w-full aspect-square object-cover rounded">
+          <span class="font-title text-title-sm text-light-on-surface">Pendants</span>
+        </button>
+        <button type="button" class="cat-opt p-3 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:border-champagne-gold text-left flex flex-col gap-2">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDhycIR9AjfirYJXOAICZl-n0g5re-ruH3ujt9qNUIjOu3VlmMV7KQldtumv03g8JbvHTIRbiSWR747os-Usur89jQSzLfzx3GvtQc0OEkGk_ejmDgvjbLPH4Mg34iAzXgKkVGTTlfQ6H8x9wgGH-de69nSd80ZRKPePz3A2ub6F_PLygFoVORu62OfhZkFaRDha5hAsuRBNwOJM5aUJ8eGTjBADjxwnuFpnoyZK7Sg8cR2ntcoOXQ3VEzcGA" alt="Anklets" class="w-full aspect-square object-cover rounded">
+          <span class="font-title text-title-sm text-light-on-surface">Anklets</span>
+        </button>
+        <button type="button" class="cat-opt p-3 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:border-champagne-gold text-left flex flex-col gap-2">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCNHMJENz7-EPHflXKgpRGpOyi_sSqFWqyEknWmAgvq0bB4SnihZ6WsU6vKJz5WsmlEZSy4sf1xcGf1qLQ5j1laJUFeqMF34usl2-3_RCa2pOJO0dN9O5KHfYfHt1NMD1jeGkzPaYk1GsON_JS4bntTZp1BwJtyvqAQgN5kBFdERaHnhaAQWfo7mGPV80yyn_yOw6EdoFC4mWBQRY9E1vK8uYjB2ZuoYqcgVcYAP_z0nRfeIlEHcEaHJZXwGOkP5_TA" alt="Maang tikka" class="w-full aspect-square object-cover rounded">
+          <span class="font-title text-title-sm text-light-on-surface">Maang tikka</span>
+        </button>
+        <button type="button" class="cat-opt p-3 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:border-champagne-gold text-left flex flex-col justify-between gap-2">
+          <div class="w-full aspect-square rounded bg-light-surface-container-low flex items-center justify-center text-light-on-surface-variant">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">category</span>
+          </div>
+          <span class="font-title text-title-sm text-light-on-surface">Other</span>
+        </button>
+      </div>
+
+      <!-- Optional Details Collapsible -->
+      <details class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5">
+        <summary class="flex items-center justify-between cursor-pointer list-none font-title text-title-sm text-light-on-surface">
+          <span>Optional jewellery details (metal, stones, notes)</span>
+          <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+        </summary>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5">
+          <div>
+            <label for="cat-metal" class="block font-label text-label-md text-light-on-surface mb-1">Metal type</label>
+            <input id="cat-metal" type="text" placeholder="e.g., 22k Gold" class="w-full px-3 py-2 rounded bg-light-surface border border-light-outline-variant font-body text-body-sm">
+          </div>
+          <div>
+            <label for="cat-color" class="block font-label text-label-md text-light-on-surface mb-1">Metal colour</label>
+            <input id="cat-color" type="text" placeholder="e.g., Yellow gold" class="w-full px-3 py-2 rounded bg-light-surface border border-light-outline-variant font-body text-body-sm">
+          </div>
+          <div>
+            <label for="cat-stone" class="block font-label text-label-md text-light-on-surface mb-1">Stone type</label>
+            <input id="cat-stone" type="text" placeholder="e.g., Polki, Emerald" class="w-full px-3 py-2 rounded bg-light-surface border border-light-outline-variant font-body text-body-sm">
+          </div>
+          <div class="sm:col-span-3">
+            <label for="cat-notes" class="block font-label text-label-md text-light-on-surface mb-1">Additional instructions</label>
+            <textarea id="cat-notes" rows="2" placeholder="Optional notes about clasp or framing" class="w-full px-3 py-2 rounded bg-light-surface border border-light-outline-variant font-body text-body-sm"></textarea>
+          </div>
+        </div>
+      </details>
+
+      <div class="pt-4 border-t border-light-outline-variant flex items-center justify-between gap-4">
+        <a href="../zevar-studio-create-upload/ZevarStudioCreateUpload.html" class="px-5 py-2.5 rounded border border-light-outline-variant bg-light-surface-container-lowest font-label text-label-lg text-light-on-surface">Back</a>
+        <a href="../zevar-studio-create-style/ZevarStudioCreateStyle.html" class="px-6 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-deep-charcoal/90 font-label text-label-lg">Continue</a>
+      </div>
+    </main>
+  </div>
+
+  <nav aria-label="Mobile navigation" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-light-surface-container-lowest border-t border-light-outline-variant grid grid-cols-5 h-16 items-center px-1">
+    <a href="../zevar-studio-dashboard/ZevarStudioDashboard.html" class="flex flex-col items-center justify-center gap-0.5 text-light-on-surface-variant"><span class="material-symbols-outlined text-title-lg">home</span><span class="font-label text-label-md">Home</span></a>
+    <a href="../zevar-studio-photos/ZevarStudioPhotos.html" class="flex flex-col items-center justify-center gap-0.5 text-light-on-surface-variant"><span class="material-symbols-outlined text-title-lg">photo_library</span><span class="font-label text-label-md">Photos</span></a>
+    <a href="#" class="flex flex-col items-center justify-center gap-0.5 py-1.5 mx-1 rounded bg-light-primary text-light-on-primary"><span class="material-symbols-outlined text-title-lg">add_photo_alternate</span><span class="font-label text-label-md">Create</span></a>
+    <a href="../zevar-studio-credits/ZevarStudioCredits.html" class="flex flex-col items-center justify-center gap-0.5 text-light-on-surface-variant"><span class="material-symbols-outlined text-title-lg">toll</span><span class="font-label text-label-md">Credits</span></a>
+    <a href="../zevar-studio-settings/ZevarStudioSettings.html" class="flex flex-col items-center justify-center gap-0.5 text-light-on-surface-variant"><span class="material-symbols-outlined text-title-lg">person</span><span class="font-label text-label-md">Profile</span></a>
+  </nav>
+
+  <script>
+    document.querySelectorAll('.cat-opt').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.cat-opt').forEach((b) => {
+          b.className = 'cat-opt p-3 rounded-md border border-light-outline-variant bg-light-surface-container-lowest hover:border-champagne-gold text-left flex flex-col gap-2';
+        });
+        btn.className = 'cat-opt p-3 rounded-md border-2 border-champagne-gold bg-light-surface-container-lowest text-left flex flex-col gap-2';
+      });
+    });
+  </script>
+
+
+</body></html>

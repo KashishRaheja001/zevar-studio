@@ -1,0 +1,453 @@
+<!DOCTYPE html><html lang="en" class="scroll-smooth"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How It Works — Zevar Studio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-ivory': '#F8F6F1',
+        'soft-cream': '#F1EDE5',
+        'pure-white': '#FFFFFF',
+        'champagne-gold': '#C6A56B',
+        'muted-gold': '#A88A54',
+        'deep-charcoal': '#242321',
+        'secondary-text': '#77736D',
+        'light-border': '#E8E3DA',
+        'subtle-background': '#EFEBE3',
+        'light-primary': '#242321',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#F1EDE5',
+        'light-on-primary-container': '#242321',
+        'light-secondary': '#755A28',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFEED7',
+        'light-on-secondary-container': '#271900',
+        'light-surface': '#F8F6F1',
+        'light-on-surface': '#242321',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFEBE3',
+        'light-surface-container': '#F1EDE5',
+        'light-surface-container-high': '#E8E3DA',
+        'light-on-surface-variant': '#605E5B',
+        'light-outline': '#77736D',
+        'light-outline-variant': '#E8E3DA',
+        'light-success': '#3A684C',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#CAFDD9',
+        'light-on-success-container': '#002110',
+        'light-warning': '#855303',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFEEDE',
+        'light-on-warning-container': '#2A1700',
+        'light-error': '#93000A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+        'light-info': '#2B4963',
+        'light-on-info': '#FFFFFF',
+        'light-info-container': '#E7F2FF',
+        'light-on-info-container': '#001D31',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-sm': '48px',
+        'section-lg': '80px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"DM Serif Display"', 'sans-serif'],
+        'headline': ['"DM Serif Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"DM Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['52px', { lineHeight: '58px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'display-md': ['40px', { lineHeight: '46px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'display-md-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.15px', fontWeight: '400' }],
+        'headline-md': ['26px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '400' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['17px', { lineHeight: '27px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '23px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.6px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&amp;family=Inter:wght@400;500;600&amp;family=DM+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .compare-slider-container { touch-action: pan-y; user-select: none; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased min-h-[884px] flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Announcement Bar -->
+  <div class="bg-light-surface-container border-b border-light-outline-variant py-2 px-gutter-md text-center">
+    <p class="font-body text-body-sm text-light-on-surface flex items-center justify-center gap-2">
+      <span class="inline-block w-1.5 h-1.5 rounded-full bg-champagne-gold" aria-hidden="true"></span>
+      <span>Your first 3 photos are free. No card needed.</span>
+    </p>
+  </div>
+
+  <!-- Sticky Navigation Header -->
+  <header class="sticky top-0 z-40 bg-light-surface border-b border-light-outline-variant">
+    <div class="max-w-7xl mx-auto px-gutter-lg lg:px-12 h-20 flex items-center justify-between gap-gutter-lg">
+      <a href="../zevar-studio-homepage/ZevarStudioHomepage.html" class="flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-champagne-gold rounded-sm">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true" class="shrink-0">
+          <rect x="1.5" y="1.5" width="25" height="25" rx="4" stroke="#242321" stroke-width="1.5"></rect>
+          <path d="M14 5.5L21.5 14L14 22.5L6.5 14L14 5.5Z" stroke="#A88A54" stroke-width="1.5"></path>
+          <path d="M14 9.5L17.5 14L14 18.5L10.5 14L14 9.5Z" fill="#242321"></path>
+        </svg>
+        <span class="font-label text-title-sm tracking-widest uppercase text-light-on-surface font-semibold">ZEVAR STUDIO</span>
+      </a>
+
+      <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-8">
+        <a href="#" aria-current="page" class="font-label text-label-lg text-light-on-surface font-semibold border-b-2 border-champagne-gold pb-0.5">How it works</a>
+        <a href="../zevar-studio-styles/ZevarStudioStyles.html" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Jewellery styles</a>
+        <a href="../zevar-studio-examples/ZevarStudioExamples.html" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Examples</a>
+        <a href="../zevar-studio-pricing/ZevarStudioPricing.html" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">Pricing</a>
+        <a href="../zevar-studio-faq/ZevarStudioFaq.html" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface transition-colors duration-state-change">FAQ</a>
+      </nav>
+
+      <div class="hidden md:flex items-center gap-3">
+        <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="inline-flex items-center justify-center px-4 py-2 rounded text-light-on-surface hover:bg-light-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-champagne-gold transition-colors duration-state-change">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Sign in</span>
+        </button>
+        <a href="#step-1" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center px-5 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-deep-charcoal/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-champagne-gold transition-colors duration-state-change">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Try it free</span>
+        </a>
+      </div>
+
+      <button id="mobile-menu-btn" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-menu" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface">
+        <span class="material-symbols-outlined text-title-lg">menu</span>
+      </button>
+    </div>
+
+    <div id="mobile-menu" class="hidden lg:hidden border-t border-light-outline-variant bg-light-surface-container-lowest px-gutter-lg py-gutter-md">
+      <nav class="flex flex-col gap-3">
+        <a href="#" class="py-2 font-label text-label-lg text-light-on-surface font-semibold">How it works</a>
+        <a href="../zevar-studio-styles/ZevarStudioStyles.html" class="py-2 font-label text-label-lg text-light-on-surface">Jewellery styles</a>
+        <a href="../zevar-studio-examples/ZevarStudioExamples.html" class="py-2 font-label text-label-lg text-light-on-surface">Examples</a>
+        <a href="../zevar-studio-pricing/ZevarStudioPricing.html" class="py-2 font-label text-label-lg text-light-on-surface">Pricing</a>
+        <a href="../zevar-studio-faq/ZevarStudioFaq.html" class="py-2 font-label text-label-lg text-light-on-surface">FAQ</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <!-- Hero -->
+    <section class="max-w-7xl mx-auto px-gutter-lg lg:px-12 pt-14 pb-12 lg:pt-20 lg:pb-16">
+      <div class="max-w-3xl flex flex-col gap-4">
+        <span data-design-text-token="label-md" class="font-label text-label-md uppercase tracking-widest text-light-secondary">
+          SIMPLE. FAST. PROFESSIONAL.
+        </span>
+        <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile lg:text-display-lg text-light-on-surface text-balance">
+          Your jewellery photoshoot, simplified.
+        </h1>
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant max-w-prose text-pretty">
+          Transform everyday jewellery photographs into professional studio-quality images in three straightforward steps.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 1: Upload -->
+    <section id="step-1" class="bg-light-surface-container-low border-y border-light-outline-variant py-section-sm lg:py-section-lg">
+      <div class="max-w-7xl mx-auto px-gutter-lg lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-5 flex flex-col gap-4">
+          <span class="font-mono text-mono-sm text-light-secondary">Step 1 — Upload</span>
+          <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">Start with an ordinary smartphone photo.</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+            Upload a photograph taken on your phone inside your shop or workshop. Even if the photo includes a display stand, uneven lighting, or a small price tag, Zevar Studio uses it as the reference for your piece.
+          </p>
+        </div>
+
+        <div class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 grid grid-cols-1 sm:grid-cols-2 gap-6 items-center">
+          <div class="border border-dashed border-champagne-gold rounded bg-light-surface p-6 flex flex-col items-center justify-center text-center gap-3 min-h-48">
+            <span class="material-symbols-outlined text-headline-md text-light-secondary" aria-hidden="true">cloud_upload</span>
+            <span class="font-title text-title-sm text-light-on-surface">Drag your jewellery photo here</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">Or browse JPG, PNG, WEBP</span>
+          </div>
+          <div class="flex flex-col gap-2">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDEmrKKnhdyhoXoJt32XGl0FX0lLwAx8SbY0Uacqx2-rdy6tv171ELEdZryvu9N0CPSZNWmMBzJvm1G7uCN8u6xzchKx442Uy7l0dHeGzDw3qc9sUtdx0FR-p74z3q2Tvs6-CJGObkFiU4PYGK6XzRPyHNzdLGuAw46TmT9YtyBBRcKnkYifv6rPgA8AKyvK1XL3qL36A63f3R4doRxyRzjVYHiqlB7kYg1ur7r3562xaNro_Lv_cU6KsAHQWza" alt="Original smartphone photograph of a 22k gold necklace on a velvet display stand" class="w-full aspect-[4/3] object-cover rounded border border-light-outline-variant">
+            <span class="font-label text-label-md text-light-on-surface-variant">Uploaded shop photograph</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Customize -->
+    <section class="max-w-7xl mx-auto px-gutter-lg lg:px-12 py-section-sm lg:py-section-lg grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+      <div class="lg:col-span-7 order-2 lg:order-1 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-6">
+        <div>
+          <span class="font-label text-label-md text-light-on-surface-variant block mb-3">1. Select jewellery category</span>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="p-3 rounded border-2 border-champagne-gold bg-light-surface flex flex-col items-center gap-1.5">
+              <span class="font-title text-title-sm text-light-on-surface">Necklace</span>
+              <span class="font-label text-label-md text-light-secondary">Selected</span>
+            </div>
+            <div class="p-3 rounded border border-light-outline-variant bg-light-surface-container-lowest flex flex-col items-center gap-1.5">
+              <span class="font-title text-title-sm text-light-on-surface-variant">Earrings</span>
+              <span class="font-label text-label-md text-light-on-surface-variant">Category</span>
+            </div>
+            <div class="p-3 rounded border border-light-outline-variant bg-light-surface-container-lowest flex flex-col items-center gap-1.5">
+              <span class="font-title text-title-sm text-light-on-surface-variant">Rings</span>
+              <span class="font-label text-label-md text-light-on-surface-variant">Category</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <span class="font-label text-label-md text-light-on-surface-variant block mb-3">2. Select photography style</span>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-3 rounded border-2 border-champagne-gold bg-light-surface flex items-center gap-3">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrD0skIKOlPc-LOAsCWc02EslEbDuxsXq2V-Hf-La8fCMjw4HmGVz3OjR3aQ4tbznF5MzAAa7RwoJ8GWXbGQLCZQRxfmvSUr2A_qn71pqES85HuU2uG7kVdTcLdzFzN3BBQBam84zBN3IF9nSQ68OH805JaB19xrmNpFYbZVYaiNMyHwkCsA3BO53Jvd4r41B4KNiEPucp9tViioplpsVg6FtOebQHlZ-V4J7g1amPBUPFpugKYfu-Is2JMycVOuDQ" alt="Classic Studio style" class="w-12 h-12 rounded object-cover">
+              <div>
+                <span class="font-title text-title-sm text-light-on-surface block">Classic Studio</span>
+                <span class="font-label text-label-md text-light-secondary">Selected</span>
+              </div>
+            </div>
+            <div class="p-3 rounded border border-light-outline-variant bg-light-surface-container-lowest flex items-center gap-3">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAIiiYCZcdaUVDj9gEty5GlTCmJaIq9v75uxhGccFDKZW3J_9oDVO6jO2-F9go8NMNd4wSHAFlp9uutPXrKcDJfD-tPgNlsqx-vQllYYtC-gpd2A_OqXjWOD0wqgRxDCYWMp_H53h4bKkBl7VSSk1nBOq1SxqPL61_a804zUkM0RLqZYgqlEPu9_BurRfu3oVinC3S5299IfDvAj_fvcFPuSAuHq26HT5lBsQ6mKoIVMjQdLduEvqImNu1WfESa395KUw" alt="Marketplace White style" class="w-12 h-12 rounded object-cover">
+              <div>
+                <span class="font-title text-title-sm text-light-on-surface-variant block">Marketplace White</span>
+                <span class="font-label text-label-md text-light-on-surface-variant">Pure white</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 order-1 lg:order-2 flex flex-col gap-4">
+        <span class="font-mono text-mono-sm text-light-secondary">Step 2 — Customize</span>
+        <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">Choose your category and studio look.</h2>
+        <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+          Tell Zevar Studio what type of jewellery you are photographing and pick the studio presentation you want—such as Classic Studio for your website or Marketplace White for catalogue listings.
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 3: Generate -->
+    <section class="bg-light-surface-container-low border-y border-light-outline-variant py-section-sm lg:py-section-lg">
+      <div class="max-w-7xl mx-auto px-gutter-lg lg:px-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-5 flex flex-col gap-4">
+          <span class="font-mono text-mono-sm text-light-secondary">Step 3 — Generate</span>
+          <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">Review and download your studio photo.</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+            Once processing finishes, inspect your studio photograph against the original side by side, then download the high-resolution image for your online store, WhatsApp catalogue, or print brochure.
+          </p>
+        </div>
+
+        <div class="lg:col-span-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col sm:flex-row items-center gap-6">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAGY8TUjkx7KEHwW9wWOA7crjWkJH4wM3cDX7aHhFuZtwRHo2jNC6tM3cydmtwysGi1ECghLPK4JZ0lKMlw0RQdkfr4VJxITSZMfAv7RCNNygHuwSuqvWAAdGkS1dKLssDZgGGS_w2_6AoppsRODr6JoXe7f1SepaqZstzxtbbnpPGrYkUgJbc7iAwOTI_EgB8S9foRbLAwVYuKQYZ578OZfB6Th1d4xW3yZBFV5kgtfE8knz3iLKgtstpEJmUB" alt="Generated Classic Studio photograph of the 22k gold necklace" class="w-full sm:w-64 aspect-[4/3] object-cover rounded border border-champagne-gold">
+          <div class="flex-1 flex flex-col gap-3">
+            <span class="px-2.5 py-0.5 rounded bg-light-success-container text-light-on-success-container font-label text-label-md w-fit">Ready to download</span>
+            <h3 class="font-title text-title-lg text-light-on-surface">22k Polki Choker · Classic Studio</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Clean ivory pedestal, balanced studio lighting, and original stone arrangement preserved.</p>
+            <div class="pt-2">
+              <span class="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-surface-container border border-light-outline-variant font-label text-label-lg text-light-on-surface">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+                Download studio image
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Interactive Before & After -->
+    <section class="max-w-5xl mx-auto px-gutter-lg lg:px-12 py-section-sm lg:py-section-lg">
+      <div class="text-center max-w-2xl mx-auto mb-10 flex flex-col gap-3">
+        <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">See the difference in detail.</h2>
+        <p class="font-body text-body-md text-light-on-surface-variant">Slide to compare the original shop photograph with the finished Classic Studio result.</p>
+      </div>
+      <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-3">
+        <div id="hiw-compare" class="compare-slider-container relative w-full aspect-[4/3] rounded overflow-hidden bg-light-surface-container-low cursor-ew-resize">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAGY8TUjkx7KEHwW9wWOA7crjWkJH4wM3cDX7aHhFuZtwRHo2jNC6tM3cydmtwysGi1ECghLPK4JZ0lKMlw0RQdkfr4VJxITSZMfAv7RCNNygHuwSuqvWAAdGkS1dKLssDZgGGS_w2_6AoppsRODr6JoXe7f1SepaqZstzxtbbnpPGrYkUgJbc7iAwOTI_EgB8S9foRbLAwVYuKQYZ578OZfB6Th1d4xW3yZBFV5kgtfE8knz3iLKgtstpEJmUB" alt="Studio result necklace" class="absolute inset-0 w-full h-full object-cover pointer-events-none">
+          <div id="hiw-before-layer" class="absolute inset-0 overflow-hidden pointer-events-none" style="width: 50%;">
+            <img id="hiw-before-img" src="https://lh3.googleusercontent.com/aida/ALJJyrDEmrKKnhdyhoXoJt32XGl0FX0lLwAx8SbY0Uacqx2-rdy6tv171ELEdZryvu9N0CPSZNWmMBzJvm1G7uCN8u6xzchKx442Uy7l0dHeGzDw3qc9sUtdx0FR-p74z3q2Tvs6-CJGObkFiU4PYGK6XzRPyHNzdLGuAw46TmT9YtyBBRcKnkYifv6rPgA8AKyvK1XL3qL36A63f3R4doRxyRzjVYHiqlB7kYg1ur7r3562xaNro_Lv_cU6KsAHQWza" alt="Original necklace photo" class="absolute inset-0 h-full max-w-none object-cover" style="width: 100%;">
+          </div>
+          <span class="absolute top-3 left-3 z-10 px-3 py-1 rounded bg-light-surface-container text-light-on-surface border border-light-outline-variant font-label text-label-md">Original</span>
+          <span class="absolute top-3 right-3 z-10 px-3 py-1 rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-md">Studio result</span>
+          <div id="hiw-divider" class="absolute top-0 bottom-0 z-20 w-0.5 bg-light-surface-container-lowest pointer-events-none" style="left: 50%;">
+            <button type="button" aria-label="Drag to compare" class="pointer-events-auto absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-light-surface-container-lowest border border-champagne-gold text-light-on-surface shadow-md flex items-center justify-center">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">drag_indicator</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Best Results Tips -->
+    <section class="bg-light-surface-container-low border-y border-light-outline-variant py-section-sm lg:py-section-lg">
+      <div class="max-w-7xl mx-auto px-gutter-lg lg:px-12">
+        <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface mb-8">Tips for the best studio results</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-stretch">
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-2">
+            <span class="material-symbols-outlined text-title-lg text-light-secondary" aria-hidden="true">crop_free</span>
+            <h3 class="font-title text-title-sm text-light-on-surface">Photograph the complete piece</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Keep chains, clasps, and drops inside the frame.</p>
+          </article>
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-2">
+            <span class="material-symbols-outlined text-title-lg text-light-secondary" aria-hidden="true">wb_sunny</span>
+            <h3 class="font-title text-title-sm text-light-on-surface">Use sufficient lighting</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Bright, even room or window light captures true metal tone.</p>
+          </article>
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-2">
+            <span class="material-symbols-outlined text-title-lg text-light-secondary" aria-hidden="true">center_focus_strong</span>
+            <h3 class="font-title text-title-sm text-light-on-surface">Keep the jewellery in focus</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Tap your phone screen on the piece before shooting.</p>
+          </article>
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-2">
+            <span class="material-symbols-outlined text-title-lg text-light-secondary" aria-hidden="true">visibility</span>
+            <h3 class="font-title text-title-sm text-light-on-surface">Avoid excessive obstruction</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Keep fingers, boxes, or props from covering motifs.</p>
+          </article>
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-5 flex flex-col gap-2">
+            <span class="material-symbols-outlined text-title-lg text-light-secondary" aria-hidden="true">diamond</span>
+            <h3 class="font-title text-title-sm text-light-on-surface">Capture important details</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Shoot straight-on so stone arrangements stay clear.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: FAQ -->
+    <section class="max-w-4xl mx-auto px-gutter-lg lg:px-12 py-section-sm lg:py-section-lg">
+      <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface mb-8">Common workflow questions</h2>
+      <div class="flex flex-col divide-y divide-light-outline-variant border-y border-light-outline-variant">
+        <details class="py-4" open>
+          <summary class="flex items-center justify-between cursor-pointer list-none font-title text-title-md text-light-on-surface">
+            <span>Can I upload smartphone photographs taken in my shop?</span>
+            <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+          </summary>
+          <p class="pt-3 font-body text-body-md text-light-on-surface-variant">Yes. Smartphone photographs taken on a counter, tray, or display bust work well as long as the piece is clearly visible and in focus.</p>
+        </details>
+        <details class="py-4">
+          <summary class="flex items-center justify-between cursor-pointer list-none font-title text-title-md text-light-on-surface">
+            <span>Will my original jewellery design stay the same?</span>
+            <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+          </summary>
+          <p class="pt-3 font-body text-body-md text-light-on-surface-variant">Zevar Studio prioritizes preserving your stones, metal colour, links, motifs, and overall proportions while upgrading the lighting and background.</p>
+        </details>
+        <details class="py-4">
+          <summary class="flex items-center justify-between cursor-pointer list-none font-title text-title-md text-light-on-surface">
+            <span>How many credits does each photo use?</span>
+            <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+          </summary>
+          <p class="pt-3 font-body text-body-md text-light-on-surface-variant">One Standard photo uses 1 credit, and one Premium photo uses 2 credits. Your first 3 photos are free with no card needed.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="bg-light-surface-container-low border-t border-light-outline-variant py-section-sm lg:py-section-lg text-center">
+      <div class="max-w-3xl mx-auto px-gutter-lg flex flex-col items-center gap-6">
+        <h2 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance">
+          Your first studio photograph is just a few clicks away.
+        </h2>
+        <a href="../zevar-studio-styles/ZevarStudioStyles.html" class="inline-flex items-center justify-center px-6 py-3.5 rounded bg-light-primary text-light-on-primary hover:bg-deep-charcoal/90 font-label text-label-lg transition-colors">
+          Create your first photo
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-light-surface-container-low border-t border-light-outline-variant py-12">
+    <div class="max-w-7xl mx-auto px-gutter-lg lg:px-12 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <div class="flex flex-col gap-2">
+        <span class="font-label text-title-sm tracking-widest uppercase text-light-on-surface font-semibold">ZEVAR STUDIO</span>
+        <p class="font-body text-body-sm text-light-on-surface-variant">AI-powered jewellery product photography studio.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-6 font-label text-label-md text-light-on-surface-variant">
+        <a href="#" class="hover:text-light-on-surface">How it works</a>
+        <a href="../zevar-studio-styles/ZevarStudioStyles.html" class="hover:text-light-on-surface">Jewellery styles</a>
+        <a href="../zevar-studio-examples/ZevarStudioExamples.html" class="hover:text-light-on-surface">Examples</a>
+        <a href="../zevar-studio-pricing/ZevarStudioPricing.html" class="hover:text-light-on-surface">Pricing</a>
+        <a href="../zevar-studio-faq/ZevarStudioFaq.html" class="hover:text-light-on-surface">FAQ</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+    if (mobileMenuBtn && mobileMenu) {
+      mobileMenuBtn.addEventListener('click', () => {
+        const expanded = mobileMenuBtn.getAttribute('aria-expanded') === 'true';
+        mobileMenuBtn.setAttribute('aria-expanded', String(!expanded));
+        mobileMenu.classList.toggle('hidden');
+      });
+    }
+    (function () {
+      const container = document.getElementById('hiw-compare');
+      const beforeLayer = document.getElementById('hiw-before-layer');
+      const beforeImg = document.getElementById('hiw-before-img');
+      const divider = document.getElementById('hiw-divider');
+      if (!container || !beforeLayer || !beforeImg || !divider) return;
+      let dragging = false;
+      function sync() { beforeImg.style.width = container.offsetWidth + 'px'; }
+      sync();
+      window.addEventListener('resize', sync);
+      function update(clientX) {
+        const rect = container.getBoundingClientRect();
+        const pct = Math.max(5, Math.min(95, ((clientX - rect.left) / rect.width) * 100));
+        beforeLayer.style.width = pct + '%';
+        divider.style.left = pct + '%';
+      }
+      container.addEventListener('pointerdown', (e) => { dragging = true; container.setPointerCapture(e.pointerId); update(e.clientX); });
+      container.addEventListener('pointermove', (e) => { if (dragging) update(e.clientX); });
+      container.addEventListener('pointerup', () => { dragging = false; });
+    })();
+  </script>
+
+
+</body></html>

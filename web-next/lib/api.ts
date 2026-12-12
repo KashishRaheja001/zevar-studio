@@ -87,6 +87,7 @@ export const api = {
   createJob: (b: { upload_id: string; jewellery_type: string; style: string; output_format: string; quality: string; notes: string | null }) =>
     request<Job>("/api/jobs", { method: "POST", body: b }),
   jobs: (limit = 24, offset = 0) => request<{ jobs: Job[]; total: number }>(`/api/jobs?${qs({ limit, offset })}`),
+  job: (id: string) => request<Job>(`/api/jobs/${id}`),
   jobStatus: (ids: string[]) => request<{ jobs: Job[] }>(`/api/jobs/status?ids=${encodeURIComponent(ids.join(","))}`),
   report: (id: string, message: string) => request<{ ok: boolean }>(`/api/jobs/${id}/report`, { method: "POST", body: { message } }),
   deleteJob: (id: string) => request<{ ok: boolean }>(`/api/jobs/${id}`, { method: "DELETE" }),

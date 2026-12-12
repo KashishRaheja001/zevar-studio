@@ -32,7 +32,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const current = (href: string) => (href === "/admin" ? path === "/admin" : path.startsWith(href));
 
   return (
-    <div className="app-shell">
+    <div className="app-shell admin-shell">
       <a className="skip" href="#admin-main">Skip to content</a>
       <header className="bar">
         <div className="wrap bar-inner">

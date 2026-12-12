@@ -1,175 +1,204 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { inr, plural, timeAgo } from "@/lib/format";
 import { useStudio } from "@/lib/studio";
-import type { LedgerRow, MyOrder, OrderStart, Pack } from "@/lib/types";
-import { CloseButton, Modal } from "@/components/Modal";
-import { BusyButton } from "@/components/ui";
+import type { LedgerRow, MyOrder } from "@/lib/types";
 import { useToast } from "@/components/Toasts";
 
 const REASONS: Record<string, string> = {
-  generation: "Photo created", refund: "Credit returned", signup_bonus: "Welcome credits", purchase: "Credit pack",
-  dev_topup: "Test credits (no payment)", admin_grant: "Added by support", admin_adjust: "Adjusted by support",
+  generation: "Photo created",
+  refund: "Credit returned",
+  signup_bonus: "Welcome credits",
+  purchase: "Credit pack",
+  dev_topup: "Test credits (no payment)",
+  admin_grant: "Added by support",
+  admin_adjust: "Adjusted by support",
 };
+
 const ORDER_STATUS: Record<string, string> = {
-  awaiting_payment: "Waiting for your payment", paid: "Paid, credits added", rejected: "Not accepted", created: "Started",
+  awaiting_payment: "Waiting for payment",
+  paid: "Paid, credits added",
+  rejected: "Not accepted",
+  created: "Started",
 };
-
-type ManualOrder = Extract<OrderStart, { mode: "manual" }>;
-
-interface RazorpayResponse { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }
-interface RazorpayCtor { new (o: Record<string, unknown>): { open: () => void } }
-declare global { interface Window { Razorpay?: RazorpayCtor } }
-
-function loadRazorpay(): Promise<void> {
-  if (window.Razorpay) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = "https://checkout.razorpay.com/v1/checkout.js";
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error("The payment window could not load. Check your connection."));
-    document.head.append(s);
-  });
-}
 
 export function CreditsView() {
-  const { config, user, setUser } = useStudio();
+  const { config, user } = useStudio();
   const toast = useToast();
   const [ledger, setLedger] = useState<LedgerRow[]>([]);
   const [orders, setOrders] = useState<MyOrder[]>([]);
-  const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [manual, setManual] = useState<ManualOrder | null>(null);
+  const [txFilter, setTxFilter] = useState<"all" | "purchases" | "usage">("all");
 
   const loadLedger = useCallback(async () => {
-    try { setLedger(await api.history()); } catch (ex) { toast(ex instanceof Error ? ex.message : "Could not load the history.", "error"); }
-  }, [toast]);
-  const loadOrders = useCallback(async () => {
-    try { setOrders(await api.myOrders()); } catch { /* the list is a nicety; the packs still work */ }
-  }, []);
-  useEffect(() => { void loadLedger(); void loadOrders(); }, [loadLedger, loadOrders]);
-
-  const packs = config.packages.filter((p) => !user.has_purchased || !p.intro);
-
-  async function buy(pack: Pack) {
-    setBusyKey(pack.key);
     try {
-      const order = await api.order(pack.key);
-      if (order.mode === "manual") {
-        setManual(order);
-        void loadOrders();
-      } else if (order.mode === "dev") {
-        const r = await api.devTopup(pack.key);
-        setUser({ ...user, credits: r.credits, has_purchased: true });
-        toast(`Added ${plural(pack.credits, "credit", "credits")} (test mode, nothing was charged).`);
-        void loadLedger();
-      } else {
-        await loadRazorpay();
-        const Rz = window.Razorpay!;
-        new Rz({
-          key: order.key_id, amount: order.amount, currency: order.currency, order_id: order.order_id,
-          name: config.brand, description: `${pack.name} pack`,
-          prefill: { name: user.name, email: user.email },
-          theme: { color: "#6e1736" },
-          handler: async (resp: RazorpayResponse) => {
-            try {
-              const v = await api.verify({ ...resp });
-              setUser({ ...user, credits: v.credits, has_purchased: true });
-              toast(`${plural(pack.credits, "credit", "credits")} added. Thank you.`);
-              void loadLedger(); void loadOrders();
-            } catch (ex) { toast(ex instanceof Error ? ex.message : "Could not confirm the payment.", "error"); }
-          },
-        }).open();
-      }
+      setLedger(await api.history());
     } catch (ex) {
-      toast(ex instanceof Error ? ex.message : "Could not start the purchase.", "error");
-    } finally { setBusyKey(null); }
-  }
+      toast(ex instanceof Error ? ex.message : "Could not load the history.", "error");
+    }
+  }, [toast]);
+
+  const loadOrders = useCallback(async () => {
+    try {
+      setOrders(await api.myOrders());
+    } catch {
+      /* optional list */
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadLedger();
+    void loadOrders();
+  }, [loadLedger, loadOrders]);
+
+  const creditsUsed = useMemo(
+    () => ledger.filter((r) => r.delta < 0).reduce((sum, r) => sum + Math.abs(r.delta), 0),
+    [ledger]
+  );
+
+  const visibleLedger = useMemo(() => {
+    if (txFilter === "purchases") return ledger.filter((r) => r.delta > 0);
+    if (txFilter === "usage") return ledger.filter((r) => r.delta < 0);
+    return ledger;
+  }, [ledger, txFilter]);
 
   return (
-    <section aria-labelledby="credits-h">
-      <div className="view-head">
-        <h1 id="credits-h">Credits</h1>
-        <p className="muted">
-          You have {plural(user.credits, "credit", "credits")}. One credit makes one Standard photo.
-          {config.payments === "dev" ? " Test mode: packs are added without payment." : ""}
-          {config.payments === "off" ? " Buying credits is not open yet." : ""}
-        </p>
+    <section aria-labelledby="credits-h" className="flex flex-col gap-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 id="credits-h" className="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface">
+            Your credits
+          </h1>
+          <p className="font-body text-body-sm text-light-on-surface-variant">
+            Standard photograph = 1 credit · Premium photograph = 2 credits
+          </p>
+        </div>
+        <Link
+          href="/studio/credits/buy"
+          className="px-5 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-deep-charcoal/90 font-label text-label-lg w-fit"
+        >
+          Purchase credits
+        </Link>
       </div>
-      <div className="packs">
-        {packs.map((p) => (
-          <div className="pack-card" key={p.key}>
-            <h3>{p.name}</h3>
-            <span className="badge">{p.badge || ""}</span>
-            <span className="big">
-              {p.list_price_inr ? <s className="was" aria-label={`Original price ${inr(p.list_price_inr)}`}>{inr(p.list_price_inr)}</s> : null}
-              {inr(p.amount_inr)}
-            </span>
-            {p.discount_pct ? <span className="off-tag">Save {p.discount_pct}%</span> : null}
-            <span className="each">{plural(p.credits, "credit", "credits")} · {inr(p.amount_inr / p.credits)} each</span>
-            <BusyButton className="btn secondary" type="button" busy={busyKey === p.key} busyLabel="One moment" disabled={config.payments === "off"} onClick={() => buy(p)}>Buy credits</BusyButton>
-          </div>
-        ))}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6">
+          <span className="font-label text-label-md text-light-on-surface-variant block mb-1">
+            Current available credits
+          </span>
+          <span className="font-headline text-display-md-mobile text-light-on-surface tabular-nums">
+            {user.credits}
+          </span>
+        </div>
+        <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6">
+          <span className="font-label text-label-md text-light-on-surface-variant block mb-1">
+            Credits consumed
+          </span>
+          <span className="font-headline text-display-md-mobile text-light-on-surface tabular-nums">
+            {creditsUsed}
+          </span>
+        </div>
       </div>
 
       {orders.length > 0 && (
-        <>
-          <h2 className="ledger-h">Your orders</h2>
-          <table className="ledger">
-            <caption className="sr-only">Your orders</caption>
-            <thead><tr><th scope="col">When</th><th scope="col">Pack</th><th scope="col">Status</th><th scope="col" className="num">Amount</th></tr></thead>
-            <tbody>
-              {orders.map((o) => (
-                <tr key={o.id}>
-                  <td>{timeAgo(o.created_at)}</td>
-                  <td>{o.package_key ? (config.packages.find((p) => p.key === o.package_key)?.name ?? o.package_key) : "Credit pack"} · {plural(o.credits, "credit", "credits")}</td>
-                  <td>{ORDER_STATUS[o.status] || o.status}</td>
-                  <td className="num">{inr(o.amount_inr)}</td>
+        <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+          <div className="p-5 border-b border-light-outline-variant">
+            <h2 className="font-title text-title-md text-light-on-surface">Your orders</h2>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-light-outline-variant bg-light-surface-container-low font-label text-label-md text-light-on-surface-variant">
+                  <th className="py-3 px-5">Date</th>
+                  <th className="py-3 px-5">Package</th>
+                  <th className="py-3 px-5">Status</th>
+                  <th className="py-3 px-5 text-right">Amount</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
+              </thead>
+              <tbody className="divide-y divide-light-outline-variant font-body text-body-sm">
+                {orders.map((o) => (
+                  <tr key={o.id}>
+                    <td className="py-3 px-5 text-light-on-surface-variant">{timeAgo(o.created_at)}</td>
+                    <td className="py-3 px-5">
+                      {o.package_key
+                        ? config.packages.find((p) => p.key === o.package_key)?.name ?? o.package_key
+                        : "Credit pack"}{" "}
+                      · {plural(o.credits, "credit", "credits")}
+                    </td>
+                    <td className="py-3 px-5">{ORDER_STATUS[o.status] || o.status}</td>
+                    <td className="py-3 px-5 text-right font-mono text-mono-sm tabular-nums">{inr(o.amount_inr)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
 
-      <h2 className="ledger-h">History</h2>
-      <table className="ledger">
-        <caption className="sr-only">Credit history</caption>
-        <thead><tr><th scope="col">When</th><th scope="col">What</th><th scope="col" className="num">Credits</th></tr></thead>
-        <tbody>
-          {ledger.map((r, i) => (
-            <tr key={i}>
-              <td>{timeAgo(r.created_at)}</td>
-              <td>{REASONS[r.reason] || r.reason}</td>
-              <td className={`num${r.delta > 0 ? " plus" : ""}`}>{r.delta > 0 ? `+${r.delta}` : String(r.delta)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <Modal open={manual !== null} onClose={() => setManual(null)} labelledBy="mp-title">
-        {manual && <ManualPayBody order={manual} email={user.email} brand={config.brand} onClose={() => setManual(null)} />}
-      </Modal>
-    </section>
-  );
-}
+      <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden">
+        <div className="p-5 border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-title text-title-md text-light-on-surface">Recent credit activity</h2>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                { key: "all", label: "All transactions" },
+                { key: "purchases", label: "Added" },
+                { key: "usage", label: "Usage" },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setTxFilter(tab.key)}
+                className={
+                  txFilter === tab.key
+                    ? "px-3 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-md"
+                    : "px-3 py-1 rounded bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface-variant"
+                }
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
-/** No payment gateway: show the UPI details. The operator adds the credits when the payment arrives (Admin > Orders). */
-function ManualPayBody({ order, email, brand, onClose }: { order: ManualOrder; email: string; brand: string; onClose: () => void }) {
-  const note = `${brand} ${order.reference}`;
-  const upi = `upi://pay?pa=${encodeURIComponent(order.upi_id)}&pn=${encodeURIComponent(order.payee)}&am=${order.amount_inr}&cu=INR&tn=${encodeURIComponent(note)}`;
-  const msg = `Hi, I paid ${inr(order.amount_inr)} for the ${order.reference}. Please add my credits.`;
-  return (
-    <div className="dialog-body">
-      <div className="dialog-head"><h2 id="mp-title">Pay {inr(order.amount_inr)} by UPI</h2><CloseButton onClick={onClose} /></div>
-      <ol className="muted" style={{ display: "grid", gap: ".6rem", paddingLeft: "1.2rem" }}>
-        <li>Pay <b>{inr(order.amount_inr)}</b> to UPI ID <b style={{ userSelect: "all" }}>{order.upi_id}</b> ({order.payee}).</li>
-        <li>In the payment note write your email: <b>{email}</b>.</li>
-        <li>{order.whatsapp ? "Send us the payment screenshot on WhatsApp." : "Send us the payment screenshot."}</li>
-        <li>We add {plural(order.credits, "credit", "credits")} to your account, usually within a few hours.</li>
-      </ol>
-      {order.note ? <p className="muted">{order.note}</p> : null}
-      <a className="btn" href={upi}>Open my UPI app</a>
-      {order.whatsapp ? <a className="btn secondary" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${order.whatsapp}?text=${encodeURIComponent(msg)}`}>Send screenshot on WhatsApp</a> : null}
-    </div>
+        {visibleLedger.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-light-outline-variant bg-light-surface-container-low font-label text-label-md text-light-on-surface-variant">
+                  <th className="py-3 px-5">Date</th>
+                  <th className="py-3 px-5">Description</th>
+                  <th className="py-3 px-5">Credits added</th>
+                  <th className="py-3 px-5">Credits used</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-light-outline-variant font-body text-body-sm">
+                {visibleLedger.map((r, i) => (
+                  <tr key={`${r.created_at}-${i}`}>
+                    <td className="py-3 px-5 text-light-on-surface-variant">{timeAgo(r.created_at)}</td>
+                    <td className="py-3 px-5">{REASONS[r.reason] || r.reason}</td>
+                    <td className="py-3 px-5 font-mono text-mono-sm text-light-success tabular-nums">
+                      {r.delta > 0 ? `+${r.delta}` : "—"}
+                    </td>
+                    <td className="py-3 px-5 font-mono text-mono-sm text-light-on-surface tabular-nums">
+                      {r.delta < 0 ? String(Math.abs(r.delta)) : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="p-10 text-center flex flex-col items-center gap-2">
+            <span className="font-title text-title-sm text-light-on-surface">No credit transactions yet</span>
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              Your credit purchases and photo usage will appear here once you begin creating.
+            </p>
+          </div>
+        )}
+      </section>
+    </section>
   );
 }
