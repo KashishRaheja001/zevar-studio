@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
+import { firstZodError, resetPasswordSchema } from "@/lib/schemas";
 import { useSession } from "@/lib/session";
 import { useSite } from "@/lib/site";
 import { BrandMark, BusyButton, ErrorText } from "@/components/ui";
@@ -26,17 +27,18 @@ function FormBody() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
-    if (password.length < 8) {
-      setError("Use at least 8 characters for the new password.");
-      return;
-    }
-    if (password !== confirmPw) {
-      setError("The two passwords are different.");
+    const parsed = resetPasswordSchema.safeParse({
+      token,
+      password,
+      confirmPassword: confirmPw,
+    });
+    if (!parsed.success) {
+      setError(firstZodError(parsed.error));
       return;
     }
     setBusy(true);
     try {
-      const res = await api.reset({ token, password });
+      const res = await api.reset({ token: parsed.data.token, password: parsed.data.password });
       signIn(res.token, res.user);
       toast("Your new password is saved.");
       router.replace("/studio");

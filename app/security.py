@@ -77,6 +77,10 @@ class RateLimiter:
     def allow(self, key: str, limit: int, window_s: int) -> bool:
         now = time.monotonic()
         with self._lock:
+            if len(self._hits) > 5000:
+                stale = [k for k, q in self._hits.items() if not q or now - q[-1] > 3600]
+                for k in stale:
+                    del self._hits[k]
             hits = self._hits[key]
             while hits and now - hits[0] > window_s:
                 hits.popleft()

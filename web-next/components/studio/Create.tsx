@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { api, downloadJob, mediaUrl } from "@/lib/api";
+import { createJobSchema, firstZodError } from "@/lib/schemas";
 import { aspectClassForFormat, CATEGORY_ASSETS, FORMAT_META, HERO_BEFORE_IMG, STYLE_ASSETS } from "@/lib/catalog-assets";
 import { plural, timeAgo } from "@/lib/format";
 import { MAX_FILES, MAX_MB, useStudio, type Card } from "@/lib/studio";
@@ -142,20 +143,37 @@ function Wizard() {
       setError("You do not have enough credits for this generation.");
       return;
     }
+    const noteText = composedNotes();
+    const firstParsed = createJobSchema.safeParse({
+      upload_id: readyFiles[0].uploadId ?? "",
+      jewellery_type: sel.type,
+      style: sel.style,
+      output_format: sel.format,
+      quality: sel.quality,
+      notes: noteText,
+    });
+    if (!firstParsed.success) {
+      setError(firstZodError(firstParsed.error));
+      return;
+    }
     setBusy(true);
     const started: Card[] = [];
     const doneIds: string[] = [];
-    const noteText = composedNotes();
     for (const f of readyFiles) {
+      const parsed = createJobSchema.safeParse({
+        upload_id: f.uploadId ?? "",
+        jewellery_type: sel.type,
+        style: sel.style,
+        output_format: sel.format,
+        quality: sel.quality,
+        notes: noteText,
+      });
+      if (!parsed.success) {
+        setError(firstZodError(parsed.error));
+        break;
+      }
       try {
-        const job = await api.createJob({
-          upload_id: f.uploadId!,
-          jewellery_type: sel.type,
-          style: sel.style,
-          output_format: sel.format,
-          quality: sel.quality,
-          notes: noteText,
-        });
+        const job = await api.createJob(parsed.data);
         doneIds.push(f.id);
         started.push({ job, file: f });
       } catch (ex) {

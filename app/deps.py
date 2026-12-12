@@ -5,16 +5,30 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from . import db
+from .config import settings
 from .security import decode_claims
 
 _bearer = HTTPBearer(auto_error=False)
 
 
 def client_ip(request: Request) -> str:
-    fwd = request.headers.get("x-forwarded-for")
-    if fwd:
-        return fwd.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+    peer = request.client.host if request.client else ""
+    if peer in settings.trusted_proxies:
+        cf_ip = request.headers.get("cf-connecting-ip")
+        if cf_ip:
+            return cf_ip.strip()
+        fwd = request.headers.get("x-forwarded-for")
+        if fwd:
+            return fwd.split(",")[0].strip()
+    return peer or "unknown"
+
+
+def safe_origin(request: Request) -> str:
+    """Only accept Origin if it matches configured CORS_ORIGINS; otherwise use the request's own base URL."""
+    origin = (request.headers.get("origin") or "").rstrip("/")
+    if origin and settings.is_allowed_origin(origin):
+        return origin
+    return str(request.base_url).rstrip("/")
 
 
 def current_user(creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> dict:

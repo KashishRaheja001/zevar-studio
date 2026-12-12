@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from .. import accounts, credits, db, site
 from ..config import settings
-from ..deps import client_ip, current_user, public_user
+from ..deps import client_ip, current_user, public_user, safe_origin
 from ..security import create_token, hash_password, hash_secret_token, limiter, verify_password
 
 router = APIRouter(prefix="/api", tags=["auth"])
@@ -147,8 +147,7 @@ def forgot(body: ForgotBody, request: Request):
         raise HTTPException(429, "Too many requests. Try again in an hour.")
     row = db.query_one("SELECT id, email, suspended FROM users WHERE email=?", (email,))
     if row is not None and not row["suspended"]:
-        origin = request.headers.get("origin") or str(request.base_url)
-        accounts.send_reset_email(row["email"], accounts.make_reset_link(row["id"], origin))
+        accounts.send_reset_email(row["email"], accounts.make_reset_link(row["id"], safe_origin(request)))
     return FORGOT_REPLY   # the same answer whether or not the account exists
 
 

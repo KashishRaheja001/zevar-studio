@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
+import { firstZodError, forgotPasswordSchema } from "@/lib/schemas";
 import { useSite } from "@/lib/site";
 import { BrandMark, BusyButton, ErrorText } from "@/components/ui";
 
@@ -16,15 +17,15 @@ export default function ForgotPasswordPage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
-    const trimmed = email.trim();
-    if (!trimmed || !trimmed.includes("@")) {
-      setError("Please enter a valid email address.");
+    const parsed = forgotPasswordSchema.safeParse({ email });
+    if (!parsed.success) {
+      setError(firstZodError(parsed.error));
       return;
     }
     setBusy(true);
     try {
-      await api.forgot({ email: trimmed });
-      router.push(`/check-your-inbox?email=${encodeURIComponent(trimmed)}`);
+      await api.forgot(parsed.data);
+      router.push(`/check-your-inbox?email=${encodeURIComponent(parsed.data.email)}`);
     } catch (ex) {
       setError(ex instanceof Error ? ex.message : "Could not send reset link.");
     } finally {

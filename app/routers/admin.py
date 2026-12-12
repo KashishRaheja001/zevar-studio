@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from .. import accounts, credits, db, prompts, site
 from ..catalog import STYLE_BY_KEY, STYLES, TYPE_BY_KEY, JEWELLERY_TYPES
 from ..config import settings
-from ..deps import admin_user
+from ..deps import admin_user, safe_origin
 from .auth import EMAIL_RE
 from ..pipeline import PipelineError, engine, providers, qa
 from ..prompts import build_prompt
@@ -145,13 +145,14 @@ def provider_test():
     seconds = round(time.monotonic() - started, 1)
     check = qa.inspect(jpeg, data)
 
-    out_dir = settings.generated_dir / "admin-test"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    out_path = out_dir / f"test-{uuid.uuid4().hex[:8]}.webp"
-    Image.open(io.BytesIO(data)).convert("RGB").save(out_path, format="WEBP", quality=88)
+    from .. import storage
+
+    out_buf = io.BytesIO()
+    Image.open(io.BytesIO(data)).convert("RGB").save(out_buf, format="WEBP", quality=88)
+    url = storage.upload_bytes(out_buf.getvalue(), f"generated/admin-test/test-{uuid.uuid4().hex[:8]}.webp", content_type="image/webp")
     return {
         "provider": name, "seconds": seconds, "qa": check.as_dict(),
-        "url": f"/media/{out_path.relative_to(settings.data_dir).as_posix()}",
+        "url": url,
     }
 
 
@@ -300,7 +301,7 @@ class NewUserBody(BaseModel):
 
 
 def _origin(request: Request) -> str:
-    return request.headers.get("origin") or str(request.base_url)
+    return safe_origin(request)
 
 
 @router.post("/users")

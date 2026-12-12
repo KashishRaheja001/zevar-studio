@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
+import { firstZodError, loginSchema } from "@/lib/schemas";
 import { useSession } from "@/lib/session";
 import { useSite } from "@/lib/site";
 import { BrandMark, BusyButton, ErrorText } from "@/components/ui";
@@ -24,18 +25,14 @@ export default function SignInPage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
-    const trimmed = email.trim();
-    if (!trimmed || !trimmed.includes("@")) {
-      setError("Please enter a valid email address.");
-      return;
-    }
-    if (!password) {
-      setError("Please enter your password.");
+    const parsed = loginSchema.safeParse({ email, password });
+    if (!parsed.success) {
+      setError(firstZodError(parsed.error));
       return;
     }
     setBusy(true);
     try {
-      const res = await api.login({ email: trimmed, password });
+      const res = await api.login(parsed.data);
       signIn(res.token, res.user);
       router.push("/studio");
     } catch (ex) {

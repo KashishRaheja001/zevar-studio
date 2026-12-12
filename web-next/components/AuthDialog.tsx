@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
+import { authDialogSignupSchema, firstZodError, forgotPasswordSchema, loginSchema } from "@/lib/schemas";
 import { useSession } from "@/lib/session";
 import { useSite } from "@/lib/site";
 import { CloseButton, Modal } from "./Modal";
@@ -59,22 +60,42 @@ function AuthDialog({ open, mode, setMode, onClose, onAuthed }: {
     e.preventDefault();
     setError("");
     const f = new FormData(e.currentTarget);
-    const email = String(f.get("email") || "").trim();
+    const email = String(f.get("email") || "");
     const password = String(f.get("password") || "");
     if (mode === "forgot") {
-      if (!email) { setError("Enter your email."); return; }
+      const parsed = forgotPasswordSchema.safeParse({ email });
+      if (!parsed.success) { setError(firstZodError(parsed.error)); return; }
       setBusy(true);
-      try { const r = await api.forgot({ email }); toast(r.message); setMode("login"); }
+      try { const r = await api.forgot(parsed.data); toast(r.message); setMode("login"); }
       catch (ex) { setError(ex instanceof Error ? ex.message : "Something went wrong."); }
       finally { setBusy(false); }
       return;
     }
-    if (!email || !password) { setError("Enter your email and password."); return; }
+    if (mode === "signup") {
+      const parsed = authDialogSignupSchema.safeParse({
+        name: String(f.get("name") || ""),
+        email,
+        password,
+      });
+      if (!parsed.success) { setError(firstZodError(parsed.error)); return; }
+      setBusy(true);
+      try {
+        const res = await api.signup(parsed.data);
+        signIn(res.token, res.user);
+        onClose();
+        if (onAuthed) onAuthed(); else router.push("/studio");
+      } catch (ex) {
+        setError(ex instanceof Error ? ex.message : "Something went wrong.");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    const parsed = loginSchema.safeParse({ email, password });
+    if (!parsed.success) { setError(firstZodError(parsed.error)); return; }
     setBusy(true);
     try {
-      const res = mode === "signup"
-        ? await api.signup({ email, password, name: String(f.get("name") || "").trim() })
-        : await api.login({ email, password });
+      const res = await api.login(parsed.data);
       signIn(res.token, res.user);
       onClose();
       if (onAuthed) onAuthed(); else router.push("/studio");

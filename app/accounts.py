@@ -50,17 +50,22 @@ def _remove_tree(path: Path, root: Path) -> None:
 
 
 def delete_job_files(job: dict) -> None:
-    """Delete output files from R2 for a finished job."""
+    """Delete output files from R2 or local media disk for a finished job."""
+    data_root = settings.data_dir.resolve()
     for key_field in ("output_full_url", "output_thumb_url", "output_original_url"):
         url = job.get(key_field)
         if not url:
             continue
-        # Extract the R2 key from the public URL: https://<endpoint>/<bucket>/<key>
         try:
-            bucket_prefix = f"{settings.r2_endpoint}/{settings.r2_bucket}/"
-            if url.startswith(bucket_prefix):
-                key = url[len(bucket_prefix):]
-                storage.delete_key(key)
+            if _use_r2():
+                bucket_prefix = f"{settings.r2_endpoint}/{settings.r2_bucket}/"
+                if url.startswith(bucket_prefix):
+                    storage.delete_key(url[len(bucket_prefix):])
+            elif url.startswith("/media/"):
+                rel = url[len("/media/"):].lstrip("/")
+                target = (data_root / rel).resolve()
+                if data_root in target.parents and target.is_file():
+                    target.unlink(missing_ok=True)
         except Exception:
             pass
 

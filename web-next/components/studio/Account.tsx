@@ -3,6 +3,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { api, auth } from "@/lib/api";
+import {
+  changePasswordSchema,
+  deleteAccountSchema,
+  firstZodError,
+  profileUpdateSchema,
+} from "@/lib/schemas";
 import { loadStudioPrefs, saveStudioPrefs } from "@/lib/catalog-assets";
 import { useSession } from "@/lib/session";
 import { useStudio } from "@/lib/studio";
@@ -73,16 +79,22 @@ function ProfileTab() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError("");
-    if (emailChanged && !currentPw) {
-      setError("Enter your current password to change your email.");
+    const parsed = profileUpdateSchema.safeParse({
+      name,
+      email,
+      currentEmail: user.email,
+      currentPassword: currentPw,
+    });
+    if (!parsed.success) {
+      setError(firstZodError(parsed.error));
       return;
     }
     setBusy(true);
     try {
-      const body: { name?: string; email?: string; current_password?: string } = { name: name.trim() };
-      if (emailChanged) {
-        body.email = email.trim();
-        body.current_password = currentPw;
+      const body: { name?: string; email?: string; current_password?: string } = { name: parsed.data.name };
+      if (parsed.data.email.toLowerCase() !== user.email.toLowerCase()) {
+        body.email = parsed.data.email;
+        body.current_password = parsed.data.currentPassword;
       }
       const updated = await api.updateMe(body);
       setUser(updated);
@@ -323,21 +335,21 @@ function SecurityTab() {
   async function submitPassword(e: FormEvent) {
     e.preventDefault();
     setPwError("");
-    if (!cur) {
-      setPwError("Enter your current password.");
-      return;
-    }
-    if (nextPw.length < 8) {
-      setPwError("Use at least 8 characters for the new password.");
-      return;
-    }
-    if (nextPw !== again) {
-      setPwError("The two new passwords are different.");
+    const parsed = changePasswordSchema.safeParse({
+      currentPassword: cur,
+      newPassword: nextPw,
+      confirmPassword: again,
+    });
+    if (!parsed.success) {
+      setPwError(firstZodError(parsed.error));
       return;
     }
     setPwBusy(true);
     try {
-      const res = await api.changePassword({ current_password: cur, new_password: nextPw });
+      const res = await api.changePassword({
+        current_password: parsed.data.currentPassword,
+        new_password: parsed.data.newPassword,
+      });
       auth.set(res.token);
       setUser(res.user);
       setCur("");
@@ -353,14 +365,15 @@ function SecurityTab() {
 
   async function submitDelete(e: FormEvent) {
     e.preventDefault();
-    if (!delPw) {
-      setDelError("Enter your password to confirm.");
+    const parsed = deleteAccountSchema.safeParse({ password: delPw });
+    if (!parsed.success) {
+      setDelError(firstZodError(parsed.error));
       return;
     }
     setDelBusy(true);
     setDelError("");
     try {
-      await api.deleteMe(delPw);
+      await api.deleteMe(parsed.data.password);
       signOut();
       toast("Your account has been deleted.");
       router.replace("/");

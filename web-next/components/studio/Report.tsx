@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "@/lib/api";
+import { firstZodError, reportSchema } from "@/lib/schemas";
 import { BusyButton, ErrorText } from "@/components/ui";
 import { useToast } from "@/components/Toasts";
 
@@ -38,14 +39,15 @@ export function ReportProvider({ children }: { children: ReactNode }) {
     e.preventDefault();
     if (!jobId) return;
     const msg = details.trim() ? `${reason}: ${details.trim()}` : reason;
-    if (msg.length < 5) {
-      setError("Tell us a little more (at least 5 characters).");
+    const parsed = reportSchema.safeParse({ message: msg });
+    if (!parsed.success) {
+      setError(firstZodError(parsed.error));
       return;
     }
     setBusy(true);
     setError("");
     try {
-      await api.report(jobId, msg);
+      await api.report(jobId, parsed.data.message);
       setJobId(null);
       toast("Thanks. We will review this photo and get back to you.");
     } catch (ex) {

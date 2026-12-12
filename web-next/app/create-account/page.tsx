@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
+import { firstZodError, signupSchema } from "@/lib/schemas";
 import { useSession } from "@/lib/session";
 import { useSite } from "@/lib/site";
 import { BrandMark, BusyButton, ErrorText } from "@/components/ui";
@@ -26,31 +27,24 @@ export default function CreateAccountPage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError("");
-    const n = name.trim();
-    const em = email.trim();
-    if (!n) {
-      setError("Please enter your name.");
-      return;
-    }
-    if (!em || !em.includes("@")) {
-      setError("Please enter a valid email address.");
-      return;
-    }
-    if (password.length < 8) {
-      setError("Use at least 8 characters for your password.");
-      return;
-    }
-    if (password !== confirmPw) {
-      setError("Passwords do not match.");
-      return;
-    }
-    if (!accepted) {
-      setError("Please accept the Terms of Service and Privacy Policy.");
+    const parsed = signupSchema.safeParse({
+      name,
+      email,
+      password,
+      confirmPassword: confirmPw,
+      accepted,
+    });
+    if (!parsed.success) {
+      setError(firstZodError(parsed.error));
       return;
     }
     setBusy(true);
     try {
-      const res = await api.signup({ name: n, email: em, password });
+      const res = await api.signup({
+        name: parsed.data.name,
+        email: parsed.data.email,
+        password: parsed.data.password,
+      });
       signIn(res.token, res.user);
       router.push("/onboarding");
     } catch (ex) {

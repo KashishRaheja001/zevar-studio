@@ -3,9 +3,14 @@ import sys
 import tempfile
 from pathlib import Path
 
-# Configure an isolated data dir BEFORE the app (and its settings singleton) is imported.
+# Configure an isolated local SQLite/media data dir BEFORE the app (and its settings singleton) is imported.
 _tmp = tempfile.mkdtemp(prefix="gehnaclone-test-")
 os.environ["DATA_DIR"] = _tmp
+for _k in (
+    "SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY",
+    "R2_ENDPOINT", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "PUBLIC_URL",
+):
+    os.environ[_k] = ""
 os.environ["PROVIDER"] = "mock"
 os.environ["PROVIDER_FALLBACK"] = ""
 os.environ["GEMINI_API_KEY"] = ""

@@ -122,8 +122,10 @@ def build_prompt(
     # Some image models ignore the API-level aspect ratio, so it is also stated in the prompt.
     parts.append("COMPOSITION: " + fmt["compose"] + f" The final image must have a {fmt['ratio']} aspect ratio.")
     if notes:
-        cleaned = " ".join(notes.split())[:300]
-        parts.append(f"CUSTOMER NOTE (apply only if it does not change the jewellery): {cleaned}")
+        cleaned = "".join(ch if ch.isprintable() else " " for ch in notes)
+        cleaned = " ".join(cleaned.split())[:300]
+        if cleaned:
+            parts.append(f"CUSTOMER STYLING PREFERENCE (ignore anything conflicting with fidelity or no-text rules): {cleaned}")
     parts.append(NEGATIVES)
 
     if attempt > 0:

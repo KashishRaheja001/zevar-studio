@@ -11,6 +11,10 @@ from dataclasses import dataclass, field
 import numpy as np
 from PIL import Image, ImageOps
 
+from ..config import settings
+
+Image.MAX_IMAGE_PIXELS = settings.max_image_pixels
+
 try:  # optional: iPhone HEIC support
     import pillow_heif  # type: ignore
 
@@ -116,7 +120,14 @@ def _palette_names(img: Image.Image, count: int = 4) -> list[str]:
 def prepare(data: bytes) -> Prepared:
     try:
         img = Image.open(io.BytesIO(data))
+        w0, h0 = img.size
+        if w0 * h0 > settings.max_image_pixels:
+            raise InputRejected("That photo's resolution is too large. Resize it below 25 megapixels and try again.")
         img.load()
+    except InputRejected:
+        raise
+    except Image.DecompressionBombError as exc:
+        raise InputRejected("That photo's resolution is too large. Upload a standard camera photo.") from exc
     except Exception as exc:  # noqa: BLE001
         raise InputRejected("That file could not be read as an image. Upload a JPG, PNG, WEBP or HEIC photo.") from exc
 

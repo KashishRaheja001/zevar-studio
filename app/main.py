@@ -33,23 +33,36 @@ app = FastAPI(title=f"{settings.brand_name} API", version="1.0.0", lifespan=life
               docs_url="/api/docs" if settings.is_dev else None, redoc_url=None,
               openapi_url="/api/openapi.json" if settings.is_dev else None)
 
-if settings.cors_origins:
-    app.add_middleware(
-        CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"],
-    )
-
-
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except Exception as exc:  # noqa: BLE001
+        logging.getLogger("app").exception("unhandled error", exc_info=exc)
+        response = JSONResponse({"detail": "Something went wrong on our side. Try again in a moment."}, status_code=500)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if not settings.is_dev:
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
     if request.url.path.startswith("/media/"):
         response.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable")
     elif request.url.path.startswith("/api/"):
         response.headers.setdefault("Cache-Control", "no-store")
     return response
+
+
+if settings.cors_exact_origins or settings.cors_origin_regex:
+    # Registered after security_headers so CORSMiddleware is outermost and wraps 500 JSON responses too.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_exact_origins,
+        allow_origin_regex=settings.cors_origin_regex,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
 
 
 @app.exception_handler(Exception)

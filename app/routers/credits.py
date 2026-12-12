@@ -152,8 +152,10 @@ async def webhook(request: Request):
 
 @router.post("/dev-topup")
 def dev_topup(body: OrderBody, user: dict = Depends(current_user)):
-    """Dev-only: grants a pack without payment. Disabled when ENV=prod or Razorpay is configured."""
-    if not settings.is_dev or settings.razorpay_enabled or site.manual_pay():
+    """Dev-only: grants a pack without payment. Disabled when ENV=prod, public URL is non-local, or payments are configured."""
+    pub = settings.public_url.lower()
+    is_public_domain = bool(pub) and not any(h in pub for h in ("localhost", "127.0.0.1"))
+    if not settings.is_dev or is_public_domain or settings.razorpay_enabled or site.manual_pay():
         raise HTTPException(404, "Not found.")
     pkg = site.pack(body.package)
     if pkg is None:

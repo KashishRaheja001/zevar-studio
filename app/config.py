@@ -67,7 +67,8 @@ class Settings:
         self.admin_emails = {
             e.strip().lower() for e in _env("ADMIN_EMAILS").split(",") if e.strip()
         }
-        self.cors_origins = [o.strip() for o in _env("CORS_ORIGINS").split(",") if o.strip()]
+        self.cors_origins = [o.strip().rstrip("/") for o in _env("CORS_ORIGINS").split(",") if o.strip()]
+        self.cors_origin_regex = _env("CORS_ORIGIN_REGEX") or self._build_cors_regex()
 
         # Image pipeline
         self.provider = _env("PROVIDER", "mock").lower()  # mock | gemini | fal
@@ -91,6 +92,10 @@ class Settings:
         self.provider_timeout = _env_int("PROVIDER_TIMEOUT", 180)
         self.workers = _env_int("WORKERS", 3)
         self.max_upload_mb = _env_int("MAX_UPLOAD_MB", 15)
+        self.max_image_pixels = _env_int("MAX_IMAGE_PIXELS", 25_000_000)
+        self.trusted_proxies = {
+            p.strip() for p in _env("TRUSTED_PROXIES", "127.0.0.1,::1").split(",") if p.strip()
+        }
 
         # Payments
         self.razorpay_key_id = _env("RAZORPAY_KEY_ID")
@@ -127,6 +132,28 @@ class Settings:
         self.uploads_dir.mkdir(parents=True, exist_ok=True)
         self.generated_dir.mkdir(parents=True, exist_ok=True)
         self.jwt_secret = _env("JWT_SECRET") or self._persisted_secret()
+
+    def _build_cors_regex(self) -> str | None:
+        patterns = [
+            "^" + re.escape(o).replace(r"\*", r"[^/]+") + "$"
+            for o in self.cors_origins
+            if "*" in o
+        ]
+        return "|".join(patterns) if patterns else None
+
+    @property
+    def cors_exact_origins(self) -> list[str]:
+        return [o for o in self.cors_origins if "*" not in o]
+
+    def is_allowed_origin(self, origin: str) -> bool:
+        clean = origin.rstrip("/")
+        if not clean:
+            return False
+        if clean in self.cors_exact_origins:
+            return True
+        if self.cors_origin_regex and re.fullmatch(self.cors_origin_regex, clean):
+            return True
+        return False
 
     def _persisted_secret(self) -> str:
         path = self.data_dir / ".jwt_secret"
