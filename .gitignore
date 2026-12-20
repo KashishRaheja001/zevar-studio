@@ -9,9 +9,14 @@ dataset/
 models/
 out/
 
-# local tools, test copies, future Next.js build output
+# local tools, test copies, design exports, Next.js build output
 .deepeval/
 data-rehearsal/
+stitch_zevar_studio_ui_ux_redesign/
+apps/web/node_modules/
+apps/web/.next/
+apps/web/.open-next/
+apps/web/.wrangler/
 web-next/node_modules/
 web-next/.next/
 web-next/.open-next/
