@@ -199,7 +199,7 @@ def generate(
                 cached_path.read_bytes(),
                 ratio_w=fmt["w"], ratio_h=fmt["h"], long_side=tier["long_side"],
                 out_dir=out_dir, base=base_name,
-                snap_white=(style == "white" and cached_provider not in ("cutout", "mock")),
+                snap_white=(style == "white" and cached_provider != "mock"),
             )
             return GenerationResult(
                 full_path=finished.full_path,
@@ -292,7 +292,7 @@ def generate(
         best.data,
         ratio_w=fmt["w"], ratio_h=fmt["h"], long_side=tier["long_side"],
         out_dir=out_dir, base=base_name,
-        snap_white=(style == "white" and best.provider not in ("cutout", "mock")),
+        snap_white=(style == "white" and best.provider != "mock"),
     )
     # --- save to cache for reuse
     try:

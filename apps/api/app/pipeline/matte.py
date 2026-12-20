@@ -143,13 +143,13 @@ def _grabcut_matte(rgb: np.ndarray) -> np.ndarray:
 # ---------------------------------------------------------------- refinement + public entry
 
 def _refine(rgb: np.ndarray, alpha: np.ndarray, lo: float = 0.12, hi: float = 0.88) -> np.ndarray:
-    """Make the edge follow the real photo: guided filter, then a gentle S-curve so the edge is clean but not jagged."""
+    """Make the edge follow the real photo tightly: fine guided filter + gentle S-curve for crisp metal/stone edges."""
     h, w = alpha.shape
-    radius = max(4, int(max(h, w) * 0.004))
+    radius = max(3, int(max(h, w) * 0.0025))
     try:
-        guided = cv2.ximgproc.guidedFilter(guide=rgb, src=alpha.astype(np.float32), radius=radius, eps=1e-3)
+        guided = cv2.ximgproc.guidedFilter(guide=rgb, src=alpha.astype(np.float32), radius=radius, eps=5e-4)
     except (AttributeError, cv2.error):  # opencv-contrib not installed
-        guided = cv2.GaussianBlur(alpha.astype(np.float32), (0, 0), radius / 3)
+        guided = cv2.GaussianBlur(alpha.astype(np.float32), (0, 0), max(0.8, radius / 3))
     a = np.clip((guided - lo) / (hi - lo), 0, 1)
     return (a * a * (3 - 2 * a)).astype(np.float32)
 
@@ -157,28 +157,29 @@ def _refine(rgb: np.ndarray, alpha: np.ndarray, lo: float = 0.12, hi: float = 0.
 def _decontaminate(rgb: np.ndarray, alpha: np.ndarray) -> np.ndarray:
     """Replace edge colours (a mix of piece and old background) by the colour of the piece just inside the edge."""
     a = alpha.astype(np.float32)
-    k = max(5, int(max(a.shape) * 0.006) | 1)
-    inner = (a > 0.97).astype(np.float32)
+    k = max(5, int(max(a.shape) * 0.005) | 1)
+    inner = (a > 0.94).astype(np.float32)
     num = cv2.blur(rgb.astype(np.float32) * inner[..., None], (k, k))
     den = cv2.blur(inner, (k, k))[..., None]
     fg = num / np.maximum(den, 1e-4)
-    band = ((a > 0.02) & (a < 0.97))[..., None] & (den > 0.05)
+    band = ((a > 0.02) & (a < 0.95))[..., None] & (den > 0.03)
     return np.where(band, fg, rgb.astype(np.float32)).clip(0, 255).astype(np.uint8)
 
 
 EDGE_AGREEMENT_MIN = 0.90
 
-# Per-jewellery-type matte tuning: thin chains & filigree need softer edges, solid pieces need tighter.
+# Per-jewellery-type matte tuning: delicate chains & filigree use a lower floor so shiny links aren't erased.
 MATTE_CONFIG: dict[str, dict] = {
-    "necklace":  {"edge_agreement_min": 0.86, "lo": 0.30, "hi": 0.92, "cover_min": 0.008},
-    "earrings":  {"edge_agreement_min": 0.84, "lo": 0.28, "hi": 0.94, "cover_min": 0.006},
-    "ring":      {"edge_agreement_min": 0.88, "lo": 0.35, "hi": 0.88, "cover_min": 0.010},
-    "bangles":   {"edge_agreement_min": 0.86, "lo": 0.32, "hi": 0.90, "cover_min": 0.009},
-    "bracelet":  {"edge_agreement_min": 0.86, "lo": 0.32, "hi": 0.90, "cover_min": 0.009},
-    "pendant":   {"edge_agreement_min": 0.87, "lo": 0.33, "hi": 0.89, "cover_min": 0.009},
-    "anklet":    {"edge_agreement_min": 0.84, "lo": 0.28, "hi": 0.94, "cover_min": 0.006},
-    "maang_tikka": {"edge_agreement_min": 0.84, "lo": 0.28, "hi": 0.94, "cover_min": 0.006},
-    "nose_ring": {"edge_agreement_min": 0.84, "lo": 0.28, "hi": 0.94, "cover_min": 0.006},
+    "necklace":     {"edge_agreement_min": 0.86, "lo": 0.14, "hi": 0.86, "cover_min": 0.006},
+    "necklace_set": {"edge_agreement_min": 0.85, "lo": 0.14, "hi": 0.86, "cover_min": 0.008},
+    "earrings":     {"edge_agreement_min": 0.84, "lo": 0.16, "hi": 0.88, "cover_min": 0.006},
+    "ring":         {"edge_agreement_min": 0.88, "lo": 0.24, "hi": 0.86, "cover_min": 0.010},
+    "bangles":      {"edge_agreement_min": 0.86, "lo": 0.22, "hi": 0.86, "cover_min": 0.009},
+    "bracelet":     {"edge_agreement_min": 0.86, "lo": 0.18, "hi": 0.86, "cover_min": 0.008},
+    "pendant":      {"edge_agreement_min": 0.87, "lo": 0.14, "hi": 0.86, "cover_min": 0.006},
+    "anklet":       {"edge_agreement_min": 0.84, "lo": 0.16, "hi": 0.88, "cover_min": 0.006},
+    "maang_tikka":  {"edge_agreement_min": 0.84, "lo": 0.16, "hi": 0.88, "cover_min": 0.006},
+    "nose_ring":    {"edge_agreement_min": 0.84, "lo": 0.16, "hi": 0.88, "cover_min": 0.006},
 }
 
 
@@ -284,6 +285,20 @@ def extract(rgb: np.ndarray, model_path: Path | str | None = None, allow_fallbac
     # the model leaves faint low-confidence wisps around the piece; cut them harder than the model-free matte
     lo, hi = cfg["lo"], cfg["hi"]
     alpha = _refine(rgb, raw, lo, hi) if backend == "model" else _refine(rgb, raw)
+    if backend == "model":
+        # Remove tiny isolated low-confidence dust specks left around thin chains.
+        solid = (alpha > 0.25).astype(np.uint8)
+        n_cc, cc_labels, cc_stats, _ = cv2.connectedComponentsWithStats(solid, connectivity=8)
+        if n_cc > 1:
+            min_px = max(35, int(alpha.shape[0] * alpha.shape[1] * 0.00018))
+            keep_mask = np.zeros_like(solid, dtype=bool)
+            for idx in range(1, n_cc):
+                if cc_stats[idx, cv2.CC_STAT_AREA] >= min_px:
+                    keep_mask |= (cc_labels == idx)
+            if keep_mask.any():
+                # Dilate slightly so soft anti-aliased edges around real pieces are preserved.
+                keep_dil = cv2.dilate(keep_mask.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))) > 0
+                alpha = np.where(keep_dil, alpha, 0.0).astype(np.float32)
     coverage = float(alpha.mean())
     if coverage < cfg["cover_min"]:
         raise MatteError("We could not find the piece in this photo. Try a sharper photo with the piece clearly visible.")

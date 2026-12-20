@@ -44,7 +44,7 @@ class CutoutProvider(ImageProvider):
             rgb = np.asarray(img)
             clean, alpha, backend = matte.extract(rgb, settings.cutout_model_path, settings.cutout_allow_fallback,
                                                   jewellery_type=jewellery_type)
-            scene = scenes.compose(clean, alpha, style, rw, rh)
+            scene = scenes.compose(clean, alpha, style, rw, rh, jewellery_type=jewellery_type)
         except matte.MatteError as exc:
             raise ProviderError(str(exc), retryable=False) from exc
         except Exception as exc:  # noqa: BLE001
