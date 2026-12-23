@@ -78,7 +78,10 @@ export interface Job {
   duration_s: number | null;
 }
 
-export interface UploadResult { upload_id: string; url: string; width: number; height: number; warnings: string[] }
+export interface UploadResult {
+  upload_id: string; url: string; width: number; height: number; warnings: string[];
+  quality_score?: number; subject_coverage?: number | null;
+}
 export interface LedgerRow { delta: number; reason: string; ref: string | null; created_at: string }
 
 export interface MyOrder {

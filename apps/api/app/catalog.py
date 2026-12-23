@@ -86,9 +86,10 @@ STYLES: list[dict] = [
     {
         "key": "studio", "label": "Studio", "desc": "Clean studio product shot",
         "needs_model": False, "flat": False,
-        "scene": "A clean luxury studio product photograph. The piece sits on a softly reflective dark-green velvet display "
-                 "with a seamless soft-grey backdrop. Large softbox key light from the upper left, subtle fill, crisp specular "
-                 "highlights on the metal and fire in the stones.",
+        "scene": "A royal luxury jewellery campaign product photograph ready for website banners and Instagram. The piece "
+                 "sits on a warm champagne-ivory satin acrylic plinth against a seamless soft-pearl backdrop with a delicate "
+                 "mirror reflection underneath. Sculpted softbox key light from the upper left, warm rim highlight, "
+                 "crisp specular sparkle on polished metal and brilliant fire in every stone. Zero clutter, zero text.",
     },
     {
         "key": "macro", "label": "Macro", "desc": "Extreme detail, piece only",
@@ -100,9 +101,10 @@ STYLES: list[dict] = [
     {
         "key": "flatlay", "label": "Flat lay", "desc": "Top-down on a styled surface",
         "needs_model": False, "flat": True,
-        "scene": "A top-down flat-lay editorial photograph on a textured surface of raw silk or marble. Soft window light "
-                 "from one side, gentle natural shadows, one or two tasteful props such as dried flowers or a small brass "
-                 "dish. The piece is the clear hero and no person appears.",
+        "scene": "A royal editorial top-down flat-lay photograph ready for Instagram and catalogue lookbooks. The piece "
+                 "rests on Calacatta ivory marble lightly draped with soft champagne raw silk. Diagonal golden window "
+                 "light, gentle architectural shadows, one minimal botanical or antique brass accent. Crisp focus across "
+                 "every stone and link, zero people, zero text.",
     },
     {
         "key": "bridal", "label": "Indian bridal", "desc": "Traditional bridal editorial",
@@ -121,8 +123,9 @@ STYLES: list[dict] = [
     {
         "key": "showroom", "label": "Shop display", "desc": "In-store display presentation",
         "needs_model": False, "flat": False,
-        "scene": "A premium jewellery-store display photograph. The piece presented on an elegant bust or stand in a warm, "
-                 "softly lit glass showcase, champagne-gold and deep-green tones, tasteful blurred showroom lights behind.",
+        "scene": "A royal high-jewellery boutique showcase photograph. The piece sits on a sculptural deep emerald-green "
+                 "velvet riser inside a warmly lit glass vitrine with soft antique-gold bokeh showroom lights behind, "
+                 "rich glossy reflections, crisp diamond brilliance and luxury campaign polish. Zero clutter, zero text.",
     },
     {
         "key": "closeup", "label": "Close-up", "desc": "Tight crop on the detail",

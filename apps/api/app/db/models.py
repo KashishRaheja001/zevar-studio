@@ -82,6 +82,7 @@ class Job(Base):
     style: Mapped[str] = mapped_column(String(64), nullable=False)
     output_format: Mapped[str] = mapped_column(String(64), nullable=False)
     quality: Mapped[str] = mapped_column(String(32), nullable=False, default="standard", server_default="standard")
+    source_mode: Mapped[str] = mapped_column(String(16), nullable=False, default="preserve", server_default="preserve")
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="queued", server_default="queued")
     credits_used: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")

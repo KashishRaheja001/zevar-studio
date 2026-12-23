@@ -94,6 +94,8 @@ async def upload(file: UploadFile = File(...), user: dict = Depends(current_user
         "url": url,
         "width": prepared.width,
         "height": prepared.height,
+        "quality_score": prepared.quality_score,
+        "subject_coverage": prepared.subject_coverage,
         "warnings": prepared.warnings,
     }
 

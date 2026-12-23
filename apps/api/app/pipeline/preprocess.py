@@ -48,6 +48,12 @@ class Prepared:
     width: int
     height: int
     blur_score: float
+    # A source-photo readiness score (0..100).  It is intentionally advisory:
+    # jewellery has tiny bright specular highlights and a strict camera-style
+    # rejection would turn good customer photos away.
+    quality_score: int = 0
+    subject_coverage: float | None = None
+    exposure_score: int = 0
     palette_names: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     ai_jpeg_bytes: bytes = b""
@@ -65,6 +71,49 @@ def _blur_score(img: Image.Image) -> float:
         -4 * gray[1:-1, 1:-1] + gray[:-2, 1:-1] + gray[2:, 1:-1] + gray[1:-1, :-2] + gray[1:-1, 2:]
     )
     return float(lap.var())
+
+
+def _source_quality(img: Image.Image, roi_box: tuple[int, int, int, int] | None, blur: float) -> tuple[int, float | None, int, list[str]]:
+    """Return an advisory readiness score for choosing the strongest reference.
+
+    This is deliberately based on measurable capture problems, not aesthetics:
+    focus, severe clipping and how much useful pixel area the piece occupies.
+    AI cannot restore a stone pattern that was never resolved by the camera, so
+    selecting the best of a customer's 1--3 angles is a cheap fidelity win.
+    """
+    sample = img.crop(roi_box) if roi_box is not None else img
+    arr = np.asarray(sample.convert("RGB"), dtype=np.float32)
+    luminance = 0.2126 * arr[..., 0] + 0.7152 * arr[..., 1] + 0.0722 * arr[..., 2]
+    dark_clip = float((luminance < 8).mean())
+    bright_clip = float((luminance > 250).mean())
+    p05, p95 = np.percentile(luminance, (5, 95))
+
+    # Laplacian variance is scene-dependent.  These broad bands only distinguish
+    # obviously soft phone photos from references with usable micro-detail.
+    focus = float(np.clip(blur / 120.0, 0.0, 1.0))
+    exposure = float(np.clip(1.0 - dark_clip * 2.5 - bright_clip * 0.65, 0.0, 1.0))
+    contrast = float(np.clip((p95 - p05) / 70.0, 0.0, 1.0))
+
+    coverage: float | None = None
+    framing = 0.62  # no confident ROI: do not punish an otherwise usable photo
+    if roi_box is not None:
+        x0, y0, x1, y1 = roi_box
+        coverage = (x1 - x0) * (y1 - y0) / float(img.width * img.height)
+        # Tiny subjects lack pixels; a subject that fills nearly everything also
+        # makes scene placement and matting fragile.  The middle is ideal.
+        framing = float(np.clip(1.0 - abs(coverage - 0.28) / 0.28, 0.20, 1.0))
+
+    score = int(round(100 * (0.52 * focus + 0.28 * exposure + 0.12 * contrast + 0.08 * framing)))
+    warnings: list[str] = []
+    if focus < 0.22:
+        warnings.append("This photo is quite soft; use a steadier, closer photo to preserve stone and filigree detail.")
+    if dark_clip > 0.12:
+        warnings.append("This photo has very dark areas; add soft front light so the jewellery detail is visible.")
+    if coverage is not None and coverage < 0.035:
+        warnings.append("The jewellery is small in this frame; move closer so it fills more of the photo.")
+    if coverage is not None and coverage > 0.78:
+        warnings.append("The jewellery is tightly cropped; include a little clean background around its edges.")
+    return score, coverage, int(round(exposure * 100)), warnings
 
 
 def _white_balance(img: Image.Image) -> Image.Image:
@@ -173,7 +222,8 @@ def prepare(data: bytes) -> Prepared:
 
     img = _white_balance(img)
     blur = _blur_score(img)
-    warnings: list[str] = []
+    quality_score, subject_coverage, exposure_score, quality_warnings = _source_quality(img, roi_box, blur)
+    warnings: list[str] = list(quality_warnings)
     if blur < 25:
         warnings.append("The photo looks blurry; results are best with a sharp, well-lit photo.")
 
@@ -201,6 +251,9 @@ def prepare(data: bytes) -> Prepared:
         width=w,
         height=h,
         blur_score=round(blur, 2),
+        quality_score=quality_score,
+        subject_coverage=round(subject_coverage, 4) if subject_coverage is not None else None,
+        exposure_score=exposure_score,
         palette_names=palette_names,
         warnings=warnings,
     )

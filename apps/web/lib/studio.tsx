@@ -14,7 +14,7 @@ export const MAX_MB = 15;
 export interface FileEntry {
   id: string; file: File; preview: string;
   status: "uploading" | "ready" | "error" | "submitted";
-  uploadId?: string; warnings?: string[]; error?: string;
+  uploadId?: string; warnings?: string[]; qualityScore?: number; error?: string;
 }
 export interface Selection { type: string | null; style: string | null; format: string; quality: string }
 export interface Card { job: Job; file?: FileEntry; extraFiles?: FileEntry[] }
@@ -77,7 +77,9 @@ export function StudioProvider({ config, user: initialUser, children }: { config
       started.current.add(f.id);
       slots -= 1;
       api.upload(f.file)
-        .then((res) => patchFile(f.id, { status: "ready", uploadId: res.upload_id, warnings: res.warnings || [] }))
+        .then((res) => patchFile(f.id, {
+          status: "ready", uploadId: res.upload_id, warnings: res.warnings || [], qualityScore: res.quality_score,
+        }))
         .catch((err: unknown) => {
           if (err && (err as { status?: number }).status === 401) { redirectToLogin(); return; }
           patchFile(f.id, { status: "error", error: err instanceof Error ? err.message : "Upload failed" });

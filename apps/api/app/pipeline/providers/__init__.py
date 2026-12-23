@@ -42,6 +42,8 @@ def status() -> dict:
         "primary": settings.provider,
         "fallback": settings.provider_fallback,
         "chain": [p.name for p in provider_chain()],
+        "reconstruction_provider": settings.reconstruction_provider,
+        "reconstruction_chain": [p.name for p in reconstruction_chain()],
         "configured": {name: p.available() for name, p in _REGISTRY.items()},
         "models": {"gemini_image": settings.gemini_image_model, "gemini_qa": settings.gemini_qa_model, "fal": settings.fal_model},
         "qa_active": bool(settings.qa_enabled and settings.gemini_api_key),
@@ -85,4 +87,21 @@ def provider_chain() -> list[ImageProvider]:
             chain.append(provider)
     if not chain:
         chain.append(_REGISTRY["mock"])
+    return chain
+
+
+def reconstruction_chain() -> list[ImageProvider]:
+    """Configured generative providers for stand/tag/hand removal.
+
+    Cut-out mode is intentionally excluded: it is faithful only when the
+    jewellery itself is already visible and separable. Gemini is preferred in
+    auto mode because it accepts every supplied reference angle.
+    """
+    preferred = [settings.reconstruction_provider] if settings.reconstruction_provider in {"gemini", "fal"} else ["gemini", "fal"]
+    names = [*preferred, *settings.provider_fallback, settings.provider]
+    chain: list[ImageProvider] = []
+    for name in names:
+        provider = _REGISTRY.get(name)
+        if provider and provider.name not in {"cutout", "mock"} and provider.available() and provider not in chain:
+            chain.append(provider)
     return chain

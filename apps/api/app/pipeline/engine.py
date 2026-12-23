@@ -176,9 +176,15 @@ def generate(
     except preprocess.InputRejected as exc:
         raise PipelineError(str(exc)) from exc
 
-    prepared = prepared_list[0]
-    extra_full = [p.jpeg_bytes for p in prepared_list[1:]]
-    extra_roi = [p.ai_jpeg_bytes for p in prepared_list[1:]]
+    # When customers supply multiple angles, use the strongest capture as the
+    # renderer's hero reference.  The other angles are still supplied for
+    # structural detail and to the fidelity checker.  This matters especially
+    # for tiny stones: a clean secondary angle is more useful than a blurry
+    # primary upload.
+    hero_index, prepared = max(enumerate(prepared_list), key=lambda item: item[1].quality_score)
+    reference_others = [p for i, p in enumerate(prepared_list) if i != hero_index]
+    extra_full = [p.jpeg_bytes for p in reference_others]
+    extra_roi = [p.ai_jpeg_bytes for p in reference_others]
     merged_palette: list[str] = []
     for p in prepared_list:
         for name in p.palette_names:
@@ -199,7 +205,7 @@ def generate(
                 cached_path.read_bytes(),
                 ratio_w=fmt["w"], ratio_h=fmt["h"], long_side=tier["long_side"],
                 out_dir=out_dir, base=base_name,
-                snap_white=(style == "white" and cached_provider not in ("cutout", "mock")),
+                snap_white=(style == "white" and cached_provider != "mock"),
             )
             return GenerationResult(
                 full_path=finished.full_path,
@@ -208,7 +214,11 @@ def generate(
                 width=finished.width,
                 height=finished.height,
                 provider=cached_provider,
-                qa={"score": None, "passed": True, "skipped": True, "note": "cached render"},
+                qa={
+                    "score": None, "passed": True, "skipped": True, "note": "cached render",
+                    "input_quality": prepared.quality_score, "input_exposure": prepared.exposure_score,
+                    "hero_reference": hero_index + 1, "angles": len(prepared_list),
+                },
                 attempts=0,
                 warnings=["served from cache"],
             )
@@ -277,6 +287,8 @@ def generate(
         )
 
     warnings = list(prepared.warnings)
+    if hero_index:
+        warnings.append("Used your sharpest reference photo as the main detail source.")
     try:  # some models ignore the requested aspect ratio; the finisher will centre-crop, so flag it
         from io import BytesIO
         from PIL import Image
@@ -292,7 +304,7 @@ def generate(
         best.data,
         ratio_w=fmt["w"], ratio_h=fmt["h"], long_side=tier["long_side"],
         out_dir=out_dir, base=base_name,
-        snap_white=(style == "white" and best.provider not in ("cutout", "mock")),
+        snap_white=(style == "white" and best.provider != "mock"),
     )
     # --- save to cache for reuse
     try:
@@ -307,7 +319,8 @@ def generate(
         height=finished.height,
         provider=best.provider,
         qa={**best.qa.as_dict(), "palette": merged_palette[:4], "blur_score": prepared.blur_score,
-            "angles": len(prepared_list)},
+            "input_quality": prepared.quality_score, "input_exposure": prepared.exposure_score,
+            "hero_reference": hero_index + 1, "angles": len(prepared_list)},
         attempts=attempts,
         warnings=warnings,
     )

@@ -12,19 +12,22 @@ import numpy as np
 
 CUTOUT_STYLES = ("white", "studio", "macro", "flatlay", "showroom", "wood", "marble", "fabric", "festival")
 CANVAS_LONG = 2400
-MAX_UPSCALE = 2.6
+MAX_UPSCALE = 1.45
 
-#   fill: share of the canvas the piece may use     cy: vertical centre of the piece     lum: target brightness of the piece
+# Pieces that are typically photographed hanging/draped flat rather than standing upright on a surface.
+_HANGING_TYPES = {"necklace", "necklace_set", "pendant", "maang_tikka", "anklet"}
+
+#   fill: share of the canvas the piece may use     cy: vertical centre of the piece     lum: minimum brightness floor
 SPEC = {
-    "white":    {"fill": 0.72, "cy": 0.47, "lum": 150, "max_gain": 1.30},
-    "studio":   {"fill": 0.68, "cy": 0.46, "lum": 150, "max_gain": 1.30},
-    "macro":    {"fill": 0.90, "cy": 0.50, "lum": 138, "max_gain": 1.15},
-    "flatlay":  {"fill": 0.64, "cy": 0.50, "lum": 150, "max_gain": 1.25},
-    "showroom": {"fill": 0.62, "cy": 0.45, "lum": 140, "max_gain": 1.15},
-    "wood":     {"fill": 0.60, "cy": 0.48, "lum": 130, "max_gain": 1.20},
-    "marble":   {"fill": 0.58, "cy": 0.46, "lum": 145, "max_gain": 1.25},
-    "fabric":   {"fill": 0.55, "cy": 0.49, "lum": 135, "max_gain": 1.20},
-    "festival": {"fill": 0.65, "cy": 0.44, "lum": 140, "max_gain": 1.35},
+    "white":    {"fill": 0.72, "cy": 0.45, "lum": 122, "max_gain": 1.12},
+    "studio":   {"fill": 0.66, "cy": 0.45, "lum": 124, "max_gain": 1.14},
+    "macro":    {"fill": 0.86, "cy": 0.50, "lum": 120, "max_gain": 1.12},
+    "flatlay":  {"fill": 0.64, "cy": 0.50, "lum": 124, "max_gain": 1.14},
+    "showroom": {"fill": 0.60, "cy": 0.44, "lum": 122, "max_gain": 1.14},
+    "wood":     {"fill": 0.60, "cy": 0.48, "lum": 120, "max_gain": 1.14},
+    "marble":   {"fill": 0.60, "cy": 0.46, "lum": 124, "max_gain": 1.14},
+    "fabric":   {"fill": 0.58, "cy": 0.48, "lum": 122, "max_gain": 1.14},
+    "festival": {"fill": 0.62, "cy": 0.44, "lum": 122, "max_gain": 1.18},
 }
 
 
@@ -81,54 +84,60 @@ def _bg_white(w: int, h: int, rng) -> np.ndarray:
 
 
 def _bg_studio(w: int, h: int, rng) -> np.ndarray:
+    """Warm royal ivory-to-champagne seamless studio sweep."""
     sw, sh = _small(w, h)
-    bg = _gradient_v(sh, sw, (238, 235, 231), (212, 207, 200))
-    bg += _radial(sh, sw, 0.5, 0.35, 0.55, 0.45) * 14
+    bg = _gradient_v(sh, sw, (249, 245, 238), (229, 220, 206))
+    bg += _radial(sh, sw, 0.50, 0.34, 0.58, 0.46) * np.array([14, 12, 9], np.float32)
+    horizon = np.clip((np.linspace(0, 1, sh, dtype=np.float32) - 0.68) / 0.32, 0, 1)[:, None, None]
+    bg = bg * (1.0 - 0.06 * horizon) + np.array([255, 250, 240], np.float32) * 0.06 * horizon
     bg = _up(bg, w, h)
-    return bg + _grain(h, w, rng, 1.2)
+    return bg + _grain(h, w, rng, 0.8)
 
 
 def _bg_macro(w: int, h: int, rng) -> np.ndarray:
+    """Deep charcoal-velvet backdrop with subtle champagne rim light."""
     sw, sh = _small(w, h)
-    bg = _gradient_v(sh, sw, (22, 19, 22), (40, 33, 37))
-    bg += _radial(sh, sw, 0.5, 0.5, 0.5, 0.45) * np.array([34, 26, 22], np.float32)   # warm pool of light behind the piece
-    bg *= (1 - 0.35 * (1 - _radial(sh, sw, 0.5, 0.5, 0.95, 0.95)))                      # vignette
+    bg = _gradient_v(sh, sw, (16, 15, 18), (30, 25, 27))
+    bg += _radial(sh, sw, 0.5, 0.48, 0.48, 0.44) * np.array([38, 30, 20], np.float32)
+    bg *= (1 - 0.38 * (1 - _radial(sh, sw, 0.5, 0.5, 0.92, 0.92)))
     bg = _up(bg, w, h)
-    return bg + _grain(h, w, rng, 1.6)
+    return bg + _grain(h, w, rng, 1.1)
 
 
 def _bg_flatlay(w: int, h: int, rng) -> np.ndarray:
-    """Light marble: soft clouds plus a few thin grey veins."""
+    """Calacatta ivory marble with subtle warm-grey veins and diagonal window light."""
     sw, sh = _small(w, h, 900)
     clouds = _fbm(sw, sh, rng, 5)
     warp = _fbm(sw, sh, rng, 4)
     yy, xx = np.mgrid[0:sh, 0:sw].astype(np.float32)
-    t = (xx / sw * 2.0 + yy / sh * 1.3) + 1.1 * warp
-    veins = np.exp(-((np.sin(np.pi * t)) / 0.035) ** 2) * (0.15 + 0.85 * _fbm(sw, sh, rng, 3) ** 2)
-    base = np.array([240, 237, 232], np.float32)
+    t = (xx / sw * 2.1 + yy / sh * 1.4) + 1.05 * warp
+    veins = np.exp(-((np.sin(np.pi * t)) / 0.032) ** 2) * (0.14 + 0.86 * _fbm(sw, sh, rng, 3) ** 2)
+    base = np.array([248, 245, 240], np.float32)
     bg = np.broadcast_to(base, (sh, sw, 3)).copy()
-    bg -= clouds[..., None] * np.array([13, 13, 12], np.float32)
-    bg = bg * (1 - veins[..., None] * 0.28) + np.array([150, 154, 163], np.float32) * veins[..., None] * 0.28
-    bg += _radial(sh, sw, 0.35, 0.25, 0.7, 0.6) * 8
-    return _up(bg, w, h) + _grain(h, w, rng, 1.4)
+    bg -= clouds[..., None] * np.array([10, 10, 9], np.float32)
+    bg = bg * (1 - veins[..., None] * 0.24) + np.array([172, 168, 162], np.float32) * veins[..., None] * 0.24
+    diag = np.clip(1.0 - (xx / sw * 0.6 + yy / sh * 0.5), 0.0, 1.0)[..., None]
+    bg += diag * np.array([8, 7, 5], np.float32)
+    return _up(bg, w, h) + _grain(h, w, rng, 0.9)
 
 
 def _bg_showroom(w: int, h: int, rng) -> np.ndarray:
+    """Royal deep emerald-obsidian boutique showcase with warm antique-gold bokeh."""
     sw, sh = _small(w, h)
-    bg = _gradient_v(sh, sw, (46, 32, 22), (24, 17, 13))
-    bg += _radial(sh, sw, 0.5, 0.40, 0.6, 0.5) * np.array([46, 32, 18], np.float32)
+    bg = _gradient_v(sh, sw, (11, 28, 24), (8, 16, 15))
+    bg += _radial(sh, sw, 0.5, 0.38, 0.56, 0.46) * np.array([44, 34, 18], np.float32)
     layer = np.zeros((sh, sw, 3), np.float32)
-    for _ in range(26):                                                                 # out-of-focus showcase lights
-        cx, cy = rng.uniform(0.04, 0.96) * sw, rng.uniform(0.04, 0.66) * sh
-        r = int(rng.uniform(0.018, 0.06) * sw)
-        col = np.array([255, 205, 130], np.float32) * rng.uniform(0.10, 0.26)
+    for _ in range(22):
+        cx, cy = rng.uniform(0.05, 0.95) * sw, rng.uniform(0.05, 0.64) * sh
+        r = int(rng.uniform(0.016, 0.055) * sw)
+        col = np.array([255, 214, 138], np.float32) * rng.uniform(0.08, 0.22)
         tmp = np.zeros((sh, sw), np.float32)
         cv2.circle(tmp, (int(cx), int(cy)), r, 1.0, -1, cv2.LINE_AA)
-        layer += cv2.GaussianBlur(tmp, (0, 0), max(1.5, r * 0.12))[..., None] * col
+        layer += cv2.GaussianBlur(tmp, (0, 0), max(1.5, r * 0.14))[..., None] * col
     bg += layer
-    stage = np.clip((np.linspace(0, 1, sh, dtype=np.float32) - 0.74) / 0.26, 0, 1)[:, None, None]
-    bg = bg * (1 - 0.45 * stage) + np.array([70, 20, 32], np.float32) * 0.18 * stage   # deep wine velvet at the base
-    return _up(bg, w, h) + _grain(h, w, rng, 1.8)
+    stage = np.clip((np.linspace(0, 1, sh, dtype=np.float32) - 0.72) / 0.28, 0, 1)[:, None, None]
+    bg = bg * (1 - 0.42 * stage) + np.array([18, 12, 10], np.float32) * 0.35 * stage
+    return _up(bg, w, h) + _grain(h, w, rng, 1.2)
 
 
 def _bg_wood(w: int, h: int, rng) -> np.ndarray:
@@ -209,6 +218,26 @@ def _bbox(alpha: np.ndarray, pad: float = 0.015) -> tuple[int, int, int, int]:
     return max(0, xs.min() - px), max(0, ys.min() - py), min(w, xs.max() + px + 1), min(h, ys.max() + py + 1)
 
 
+def _enhance_jewellery(colour: np.ndarray, a: np.ndarray) -> np.ndarray:
+    """Jewel-grade micro-contrast, crisp facet clarity, and gentle chromatic richness inside the piece mask only."""
+    u8 = np.clip(colour, 0, 255).astype(np.uint8)
+    lab = cv2.cvtColor(u8, cv2.COLOR_RGB2LAB)
+    l_chan, a_chan, b_chan = cv2.split(lab)
+    clahe = cv2.createCLAHE(clipLimit=1.35, tileGridSize=(8, 8))
+    l_clahe = clahe.apply(l_chan)
+    l_out = np.clip(l_chan.astype(np.float32) * 0.78 + l_clahe.astype(np.float32) * 0.22, 0, 255).astype(np.uint8)
+    enhanced = cv2.cvtColor(cv2.merge((l_out, a_chan, b_chan)), cv2.COLOR_LAB2RGB).astype(np.float32)
+
+    hsv = cv2.cvtColor(np.clip(enhanced, 0, 255).astype(np.uint8), cv2.COLOR_RGB2HSV).astype(np.float32)
+    sat_mask = np.clip((hsv[..., 1] - 25.0) / 40.0, 0.0, 1.0)
+    hsv[..., 1] = np.clip(hsv[..., 1] * (1.0 + 0.06 * sat_mask), 0, 255)
+    enhanced = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2RGB).astype(np.float32)
+
+    blur = cv2.GaussianBlur(enhanced, (0, 0), 1.0)
+    sharp = np.clip(enhanced + 0.38 * (enhanced - blur), 0, 255)
+    return np.where((a > 0.04)[..., None], sharp, colour).astype(np.float32)
+
+
 def _fit_piece(rgb: np.ndarray, alpha: np.ndarray, spec: dict, cw: int, ch: int):
     x0, y0, x1, y1 = _bbox(alpha)
     rgb, alpha = rgb[y0:y1, x0:x1], alpha[y0:y1, x0:x1]
@@ -222,14 +251,15 @@ def _fit_piece(rgb: np.ndarray, alpha: np.ndarray, spec: dict, cw: int, ch: int)
     colour = pre / np.maximum(a[..., None], 1e-3)
     colour = np.where(a[..., None] > 0.01, colour, 0).clip(0, 255)
 
-    inside = a > 0.9                                                      # brightness: one gain for all channels keeps colours true
+    # Only lift genuinely under-exposed photos gently — never wash out rich gold or metallic depth.
+    inside = a > 0.9
     if inside.sum() > 50:
         lum = (0.299 * colour[..., 0] + 0.587 * colour[..., 1] + 0.114 * colour[..., 2])[inside].mean()
-        gain = float(np.clip(spec["lum"] / max(lum, 1.0), 0.85, spec["max_gain"]))
-        colour = (colour * gain).clip(0, 255)
-    if scale > 1.05:                                                      # undo the softness of enlarging
-        blur = cv2.GaussianBlur(colour, (0, 0), 1.4)
-        colour = (colour + 0.55 * (colour - blur)).clip(0, 255)
+        if lum < spec["lum"]:
+            gain = float(np.clip(spec["lum"] / max(lum, 1.0), 1.0, spec["max_gain"]))
+            colour = (colour * gain).clip(0, 255)
+
+    colour = _enhance_jewellery(colour, a)
     return colour.astype(np.float32), a.astype(np.float32)
 
 
@@ -248,43 +278,51 @@ def _blur(a: np.ndarray, sigma: float) -> np.ndarray:
     return cv2.GaussianBlur(a, (0, 0), max(0.5, sigma))
 
 
-def _shadow_standing(alpha_full: np.ndarray, a_piece: np.ndarray, x: int, y: int, ambient_strength: float = 0.20) -> np.ndarray:
-    """A soft contact shadow under the piece plus a faint ambient shadow, as on a studio table."""
+def _shadow_standing(alpha_full: np.ndarray, a_piece: np.ndarray, x: int, y: int,
+                     ambient_strength: float = 0.0, contact_strength: float = 0.24) -> np.ndarray:
+    """Tight, grounded contact shadow right beneath the piece base (optional ambient only for non-white backdrops)."""
     ch, cw = alpha_full.shape
     ph, pw = a_piece.shape
-    sq_h = max(6, int(ph * 0.10))
+    sq_h = max(4, int(ph * 0.055))
     contact = np.zeros_like(alpha_full)
-    sq = cv2.resize(a_piece, (pw, sq_h), interpolation=cv2.INTER_AREA)
-    _paste(contact, sq, x, y + ph - int(sq_h * 0.55))
-    contact = _blur(contact, cw * 0.012) * 0.55
-    ambient = np.roll(_blur(alpha_full, cw * 0.028), int(ch * 0.012), axis=0) * ambient_strength
-    return np.clip(np.maximum(contact, ambient), 0, 0.6)
+    foot = a_piece[max(0, int(ph * 0.80)):, :]
+    if foot.shape[0] >= 2 and float(foot.max()) > 0.1:
+        sq = cv2.resize(foot, (pw, sq_h), interpolation=cv2.INTER_AREA)
+        _paste(contact, sq, x, y + ph - int(sq_h * 0.45))
+    contact = _blur(contact, cw * 0.008) * contact_strength
+    if ambient_strength > 0.0:
+        ambient = np.roll(_blur(alpha_full, cw * 0.022), int(ch * 0.010), axis=0) * ambient_strength
+        return np.clip(np.maximum(contact, ambient), 0, 0.55)
+    return np.clip(contact, 0, 0.40)
 
 
-def _shadow_lying(alpha_full: np.ndarray) -> np.ndarray:
-    """Shadow of something lying on a surface: close, offset down and to the right."""
+def _shadow_lying(alpha_full: np.ndarray, strength: float = 0.22) -> np.ndarray:
+    """Soft natural shadow of a piece lying flat or hanging gently."""
     ch, cw = alpha_full.shape
-    off = np.roll(np.roll(alpha_full, int(ch * 0.014), axis=0), int(cw * 0.009), axis=1)
-    return np.clip(_blur(off, cw * 0.007) * 0.42 + _blur(off, cw * 0.0025) * 0.22, 0, 0.6)
+    off = np.roll(np.roll(alpha_full, int(ch * 0.010), axis=0), int(cw * 0.006), axis=1)
+    return np.clip(_blur(off, cw * 0.008) * strength + _blur(off, cw * 0.0025) * (strength * 0.35), 0, 0.45)
 
 
-def _reflection(colour: np.ndarray, a: np.ndarray, strength: float) -> tuple[np.ndarray, np.ndarray]:
+def _reflection(colour: np.ndarray, a: np.ndarray, strength: float, height_ratio: float = 0.28) -> tuple[np.ndarray, np.ndarray]:
     ph = a.shape[0]
-    rh = max(8, int(ph * 0.34))
+    rh = max(8, int(ph * height_ratio))
     rc = colour[::-1][:rh]
-    ra = a[::-1][:rh] * np.linspace(strength, 0, rh, dtype=np.float32)[:, None]
-    return rc, _blur(ra, 1.5)
+    fade = np.linspace(1.0, 0.0, rh, dtype=np.float32) ** 1.6
+    ra = a[::-1][:rh] * (strength * fade[:, None])
+    return rc, _blur(ra, 1.2)
 
 
 # ---------------------------------------------------------------- public
 
-def compose(rgb: np.ndarray, alpha: np.ndarray, style: str, ratio_w: int, ratio_h: int) -> np.ndarray:
+def compose(rgb: np.ndarray, alpha: np.ndarray, style: str, ratio_w: int, ratio_h: int,
+            jewellery_type: str | None = None) -> np.ndarray:
     """rgb: HxWx3 uint8 (decontaminated piece), alpha: HxW float 0..1. Returns the finished scene as HxWx3 uint8."""
     if style not in BACKDROPS:
         raise ValueError(f"cut-out does not support the '{style}' look")
     spec = SPEC[style]
     cw, ch = canvas_size(ratio_w, ratio_h)
     rng = np.random.default_rng(CUTOUT_STYLES.index(style) + 1)   # fixed seed: the same look always has the same backdrop
+    is_hanging = bool(jewellery_type and jewellery_type in _HANGING_TYPES)
 
     colour, a = _fit_piece(rgb, alpha, spec, cw, ch)
     ph, pw = a.shape
@@ -298,17 +336,37 @@ def compose(rgb: np.ndarray, alpha: np.ndarray, style: str, ratio_w: int, ratio_
     bg = BACKDROPS[style](cw, ch, rng).astype(np.float32)
 
     shadow = None
-    if style in ("white", "studio", "showroom"):
-        shadow = _shadow_standing(alpha_full, a, x, y, 0.08 if style == "white" else 0.20)
-    elif style == "flatlay":
-        shadow = _shadow_lying(alpha_full)
+    if style == "white":
+        if is_hanging:
+            shadow = _shadow_lying(alpha_full, strength=0.14)
+        else:
+            shadow = _shadow_standing(alpha_full, a, x, y, ambient_strength=0.0, contact_strength=0.18)
+    elif style in ("studio", "showroom"):
+        shadow = _shadow_standing(alpha_full, a, x, y, ambient_strength=0.08 if style == "studio" else 0.14,
+                                  contact_strength=0.28)
+    elif style in ("flatlay", "marble", "wood", "fabric"):
+        shadow = _shadow_lying(alpha_full, strength=0.24)
     if shadow is not None:
-        tint = np.array([40, 34, 30], np.float32) if style != "showroom" else np.array([8, 5, 3], np.float32)
-        s = shadow[..., None] * (0.85 if style != "showroom" else 1.0)
+        if style == "white":
+            tint = np.array([110, 110, 115], np.float32)
+            s = shadow[..., None]
+        elif style == "showroom":
+            tint = np.array([6, 10, 8], np.float32)
+            s = shadow[..., None]
+        else:
+            tint = np.array([46, 40, 34], np.float32)
+            s = shadow[..., None] * 0.85
         bg = bg * (1 - s) + tint * s
 
-    if style in ("studio", "showroom"):
-        rc, ra = _reflection(colour, a, 0.20 if style == "studio" else 0.14)
+    if style == "white" and not is_hanging:
+        rc, ra = _reflection(colour, a, strength=0.13, height_ratio=0.22)
+        yy = y + ph
+        rh = min(rc.shape[0], ch - yy)
+        if rh > 0:
+            sl = (slice(yy, yy + rh), slice(x, x + pw))
+            bg[sl] = bg[sl] * (1 - ra[:rh, :, None]) + rc[:rh] * ra[:rh, :, None]
+    elif style in ("studio", "showroom"):
+        rc, ra = _reflection(colour, a, strength=0.20 if style == "studio" else 0.16, height_ratio=0.30)
         yy = y + ph
         rh = min(rc.shape[0], ch - yy)
         if rh > 0:
