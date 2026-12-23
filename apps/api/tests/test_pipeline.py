@@ -21,7 +21,7 @@ def test_retry_prompt_names_issues():
 
 
 def test_flatlay_and_model_styles_place_differently():
-    flat = build_prompt("earrings", "flatlay", "square")
+    flat = build_prompt("earrings", "flatlay", "square", num_references=2)  # one photo keeps its own arrangement
     worn = build_prompt("earrings", "lifestyle", "square")
     assert "arranged symmetrically" in flat and "no person" not in flat.split("PLACEMENT:")[1].split("\n")[0]
     assert "worn by the model" in worn
@@ -105,7 +105,7 @@ def test_multi_angle_prompt_and_white_snap_and_roi_crop():
 
     p = build_prompt("ring", "white", "catalogue", num_references=2)
     assert "MULTI-ANGLE REFERENCE" in p and "2 photos" in p
-    assert "vertical mirror reflection" in p
+    assert "mirror reflection" in p
 
     # Off-white studio border (248, 248, 248) snaps cleanly to 255 while darker reflection (220, 220, 220) stays intact.
     import numpy as np

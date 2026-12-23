@@ -43,6 +43,14 @@ MULTI_ANGLE_NOTE = (
     "profile and metal finish) into one coherent, consistent 3D representation of this exact piece."
 )
 
+# One photo shows one side of the piece. Turning it makes the model invent the sides it cannot see.
+SINGLE_ANGLE_NOTE = (
+    "VIEWING ANGLE: Only one photo is given, so show the piece from the same viewing angle and in the same arrangement as "
+    "in that photo. Do not rotate it or show a side that is not visible there."
+)
+
+PRODUCT_CAMERA = "100mm macro lens at a small aperture, the whole piece in sharp focus from edge to edge"
+
 NEGATIVES = (
     "Avoid: distorted or melted metal, extra or missing stones, changed stone colours, warped chains, plastic-looking "
     "skin, extra fingers, duplicated jewellery, blur on the piece, over-saturated colours, text or watermarks."
@@ -126,6 +134,8 @@ def build_prompt(
     scene = get_scene(jewellery_type, style_key)
     if st["needs_model"]:
         placement = jt["placement"]
+    elif num_references == 1:
+        placement = "presented alone, no person, arranged exactly as it is in the reference photo"
     elif st["flat"]:
         placement = jt["flat"]
     else:
@@ -134,6 +144,8 @@ def build_prompt(
     parts = [ROLE, FIDELITY]
     if num_references > 1:
         parts.append(MULTI_ANGLE_NOTE.format(count=num_references))
+    else:
+        parts.append(SINGLE_ANGLE_NOTE)
 
     detail = f"Jewellery type: {jt['label']}. Pay special attention to {jt['keep']}."
     if palette_names:
@@ -145,7 +157,7 @@ def build_prompt(
 
     parts.append("SCENE: " + scene)
     parts.append(f"PLACEMENT: The piece is {placement}.")
-    parts.append(f"CAMERA: {jt['camera']}.")
+    parts.append(f"CAMERA: {jt['camera'] if st['needs_model'] else PRODUCT_CAMERA}.")
     # Some image models ignore the API-level aspect ratio, so it is also stated in the prompt.
     parts.append("COMPOSITION: " + fmt["compose"] + f" The final image must have a {fmt['ratio']} aspect ratio.")
     if notes:

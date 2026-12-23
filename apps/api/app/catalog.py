@@ -75,13 +75,12 @@ STYLES: list[dict] = [
     {
         "key": "white", "label": "Marketplace white", "desc": "Pure white background for Amazon, Flipkart, Meesho",
         "needs_model": False, "flat": False,
-        "scene": "A flagship commercial catalogue product photograph on a seamless pure white #FFFFFF studio sweep and glossy "
-                 "white acrylic surface. Completely isolate the jewellery—remove every display stand, velvet pad, paper price "
-                 "tag, hand and background clutter—and present it cleanly upright in a classic three-quarter hero angle "
-                 "(naturally completing any portion of the band or gallery hidden by a stand or tag). Bright diffused "
-                 "softbox studio lighting with crisp specular highlights on polished metal, brilliant facet fire in every "
-                 "stone, and a subtle clean vertical mirror reflection on the white surface directly beneath the piece. "
-                 "No props, no people, no text.",
+        "scene": "A flagship catalogue product photograph on a seamless pure white #FFFFFF studio sweep with a glossy white "
+                 "acrylic surface. Isolate the jewellery completely: remove every display stand, velvet pad, paper price "
+                 "tag, hand and background clutter, and complete only the small parts of the metal they were hiding. Large "
+                 "diffused softboxes on both sides with black flags that give polished metal clean, defined edges, crisp "
+                 "highlights and true colour, and natural fire in every stone. A soft contact shadow and a faint clean "
+                 "mirror reflection directly beneath the piece. No props, no people, no text.",
     },
     {
         "key": "studio", "label": "Studio", "desc": "Clean studio product shot",
@@ -94,17 +93,21 @@ STYLES: list[dict] = [
     {
         "key": "macro", "label": "Macro", "desc": "Extreme detail, piece only",
         "needs_model": False, "flat": False,
-        "scene": "An extreme macro jewellery photograph with a very shallow depth of field. The piece fills the frame and "
-                 "only the piece is shown, no person. Dark, softly out-of-focus background, ring-light and rim-light "
-                 "producing clean sparkle on facets, visible metal grain and stone texture.",
+        "scene": "A dramatic luxury jewellery photograph on a seamless matte black background, piece only, no person. The "
+                 "piece fills most of the frame. Narrow strip softboxes from both sides and behind create a fine edge light "
+                 "that traces the metal and separates it from the black, with one soft frontal light so every stone, "
+                 "engraving and bead stays readable. Deep clean blacks, rich true metal colour, controlled sparkle, no "
+                 "haze. The whole piece is in focus from front to back. A faint soft reflection on the black surface. No "
+                 "props, no text.",
     },
     {
         "key": "flatlay", "label": "Flat lay", "desc": "Top-down on a styled surface",
         "needs_model": False, "flat": True,
-        "scene": "A royal editorial top-down flat-lay photograph ready for Instagram and catalogue lookbooks. The piece "
-                 "rests on Calacatta ivory marble lightly draped with soft champagne raw silk. Diagonal golden window "
-                 "light, gentle architectural shadows, one minimal botanical or antique brass accent. Crisp focus across "
-                 "every stone and link, zero people, zero text.",
+        "scene": "An elegant editorial flat-lay photograph for catalogue lookbooks and Instagram. The piece rests on softly "
+                 "draped ivory silk with a few gentle natural folds that never cover it. Warm diffused window light from "
+                 "the upper left, soft long shadows that show the piece touching the fabric. At most one small out-of-focus "
+                 "accent at the edge of the frame, such as a sprig of dried white flowers. Crisp focus across every stone "
+                 "and link. No people, no text.",
     },
     {
         "key": "bridal", "label": "Indian bridal", "desc": "Traditional bridal editorial",
@@ -130,9 +133,12 @@ STYLES: list[dict] = [
     {
         "key": "closeup", "label": "Close-up", "desc": "Tight crop on the detail",
         "needs_model": True, "flat": False,
-        "scene": "A tight beauty close-up. Only the relevant part of the body is in frame (neck, ear, hand or wrist), with "
-                 "flawless natural skin, soft diffused light and a creamy blurred background that complements the metal. "
-                 "The jewellery is razor sharp.",
+        "scene": "A tight beauty close-up of the piece being worn by an Indian model. Crop to only the part of the body "
+                 "that carries it: the neck and collarbone, the ear and jawline, the hand, the wrist, the ankle or the "
+                 "forehead. The eyes and full face are out of frame unless the piece is worn on the forehead. Real skin "
+                 "with visible natural texture, neutral plain clothing, soft directional daylight and a creamy blurred warm "
+                 "background that complements the metal. The piece sits with believable weight and contact on the skin and "
+                 "is razor sharp.",
     },
 ]
 
