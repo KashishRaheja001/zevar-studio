@@ -89,6 +89,8 @@ class Job(Base):
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="queued", server_default="queued")
     credits_used: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     refunded: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    exact_piece: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    exact_fallback: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     provider: Mapped[str | None] = mapped_column(String(64), nullable=True)
     output_full_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     output_thumb_url: Mapped[str | None] = mapped_column(Text, nullable=True)
