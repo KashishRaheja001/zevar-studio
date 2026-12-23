@@ -73,8 +73,19 @@ def _warning() -> str | None:
 
 
 def supports_style(style_key: str) -> bool:
-    """True when at least one provider in the chain can make this look."""
-    return any(p.supports(style_key) for p in provider_chain())
+    """True when at least one provider in the chain (or the hybrid AI) can make this look."""
+    chain = provider_chain() + (reconstruction_chain() if hybrid_active() else [])
+    return any(p.supports(style_key) for p in chain)
+
+
+def hybrid_active() -> bool:
+    """AI draws first only when there is an AI renderer and the match check can run."""
+    return bool(settings.gemini_api_key and settings.qa_enabled and reconstruction_chain())
+
+
+def exact_available(style_key: str) -> bool:
+    cutout = _REGISTRY["cutout"]
+    return cutout.available() and cutout.supports(style_key)
 
 
 def provider_chain() -> list[ImageProvider]:

@@ -23,7 +23,7 @@ log = logging.getLogger("pipeline")
 QA_FAIL_FLOOR = 5
 
 # Disk cache for identical renders: same photos + provider/model + style + format + quality + notes.
-CACHE_VERSION = "v3"
+CACHE_VERSION = "v4"
 CACHE_MAX_AGE_DAYS = 14  # the cache holds customer photos, so it must not grow or keep them for ever
 CACHE_DIR = settings.data_dir / "render_cache"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -40,7 +40,8 @@ def _provider_sig() -> str:
 
 
 def _cache_key(inputs: list[bytes], jewellery_type: str, style: str, output_format: str, quality: str,
-               notes: str | None = None, provider_sig: str | None = None) -> str:
+               notes: str | None = None, provider_sig: str | None = None,
+               exact_piece: bool = False, hybrid: bool = False) -> str:
     h = hashlib.sha256()
     h.update(CACHE_VERSION.encode())
     h.update((provider_sig if provider_sig is not None else _provider_sig()).encode())
@@ -53,6 +54,7 @@ def _cache_key(inputs: list[bytes], jewellery_type: str, style: str, output_form
     h.update(output_format.encode())
     h.update(quality.encode())
     h.update((notes or "").strip().encode())
+    h.update(bytes([exact_piece, hybrid]))
     return h.hexdigest()[:20]
 
 
@@ -110,6 +112,7 @@ class GenerationResult:
     qa: dict
     attempts: int
     warnings: list[str] = field(default_factory=list)
+    exact_fallback: bool = False  # the cut-out replaced an AI picture that did not pass
 
 
 def _render_once(
@@ -122,10 +125,12 @@ def _render_once(
     extra_images: list[bytes] | None = None,
     roi_jpeg: bytes | None = None,
     roi_extra_images: list[bytes] | None = None,
+    chain: list | None = None,
 ) -> tuple[bytes, str]:
     """Try each provider that can make this look, in order, with retries on transient errors."""
     last_error = "no image provider is configured"
-    for provider in provider_chain():
+    chain = provider_chain() if chain is None else chain
+    for provider in chain:
         if not provider.supports(style):
             continue
         primary_img = (roi_jpeg or jpeg) if provider.uses_roi_crop else jpeg
@@ -146,7 +151,7 @@ def _render_once(
                 if not exc.retryable:
                     break
                 time.sleep(min(2 ** attempt * 2, 10))
-    if not any(p.supports(style) for p in provider_chain()):
+    if not any(p.supports(style) for p in chain):
         raise PipelineError("This look needs the AI renderer, which is not switched on yet. Choose another look.") from RuntimeError(last_error)
     raise PipelineError(_friendly(last_error)) from RuntimeError(last_error)
 
@@ -169,6 +174,71 @@ def _check(provider_name: str, reference: bytes, output: bytes, extra_references
     return qa.inspect(reference, output, extra_references=extra_references)
 
 
+NOT_FAITHFUL = (
+    "We could not reproduce this piece faithfully, so no credit was charged. "
+    "Try a sharper photo with the piece clearly visible, or another look."
+)
+
+
+def _cutout(style: str, jewellery_type: str, jpeg: bytes, aspect: str) -> Candidate:
+    """The exact-pixel render. Made from the customer's own photo, so only the local sanity check applies."""
+    data, name = _render_once("", jpeg, aspect, style, jewellery_type, chain=[providers._REGISTRY["cutout"]])
+    problem = qa._sanity(data)
+    if problem:
+        raise PipelineError(NOT_FAITHFUL) from RuntimeError(problem)
+    return Candidate(data, name, qa.QAResult(score=None, passed=True, skipped=True,
+                                             note="Cut-out of the original photo: no match check needed"))
+
+
+def _strict_check(reference: bytes, output: bytes, extra_references: list[bytes] | None) -> qa.QAResult:
+    for _ in range(2):
+        try:
+            return qa.verify(reference, output, extra_references=extra_references)
+        except qa.CheckUnavailable as exc:
+            log.warning("%s", exc)
+    return qa.QAResult(score=None, passed=False, note="match check unavailable")
+
+
+def _hybrid(prompt_for, prepared, extra_full: list[bytes], extra_roi: list[bytes], *, style: str,
+            jewellery_type: str, aspect: str, candidates: int) -> tuple[Candidate, int, bool]:
+    """AI renders that must pass the strict check; otherwise the cut-out. Returns (picture, rounds, fell back)."""
+    chain = providers.reconstruction_chain()
+    issues: list[str] = []
+    rendered = False
+    service_error: PipelineError | None = None
+    rounds = max(1, min(settings.max_attempts, 2))
+
+    def make_candidate(prompt: str) -> Candidate:
+        data, name = _render_once(
+            prompt, prepared.jpeg_bytes, aspect, style, jewellery_type, extra_images=extra_full or None,
+            roi_jpeg=prepared.ai_jpeg_bytes, roi_extra_images=extra_roi or None, chain=chain,
+        )
+        return Candidate(data, name, _strict_check(prepared.ai_jpeg_bytes, data, extra_roi or None))
+
+    for attempt in range(rounds):
+        prompt = prompt_for(issues, attempt)
+        results: list[Candidate] = []
+        with ThreadPoolExecutor(max_workers=candidates) as pool:
+            for fut in [pool.submit(make_candidate, prompt) for _ in range(candidates)]:
+                try:
+                    results.append(fut.result())
+                except PipelineError as exc:
+                    service_error = exc
+        rendered = rendered or bool(results)
+        passed = [c for c in results if c.qa.passed]
+        if passed:
+            return max(passed, key=lambda c: c.qa.score or 0), attempt + 1, False
+        if results:
+            issues = max(results, key=lambda c: c.qa.score or 0).qa.issues
+            log.info("match check rejected round %d: %s", attempt + 1, issues)
+
+    if providers.exact_available(style):
+        return _cutout(style, jewellery_type, prepared.jpeg_bytes, aspect), rounds, True
+    if not rendered and service_error is not None:
+        raise service_error
+    raise PipelineError(NOT_FAITHFUL)
+
+
 def generate(
     input_bytes: bytes,
     *,
@@ -180,6 +250,7 @@ def generate(
     notes: str | None,
     out_dir: Path,
     base_name: str,
+    exact_piece: bool = False,
 ) -> GenerationResult:
     all_raw = [input_bytes, *(extra_inputs or [])]
     tier = QUALITY[quality]
@@ -187,7 +258,9 @@ def generate(
     aspect = fmt["ratio"]
 
     # --- cache hit: identical photo(s) + provider/model + style + prompt + format + quality + notes
-    cache_key = _cache_key(all_raw, jewellery_type, style, output_format, quality, notes=notes)
+    hybrid = not exact_piece and providers.hybrid_active()
+    cache_key = _cache_key(all_raw, jewellery_type, style, output_format, quality, notes=notes,
+                           exact_piece=exact_piece, hybrid=hybrid)
     cached = _cache_get(cache_key)
     if cached is not None:
         cached_path, cached_provider, info = cached
@@ -230,56 +303,72 @@ def generate(
             if name not in merged_palette:
                 merged_palette.append(name)
 
-    best: Candidate | None = None
-    issues: list[str] = []
-    attempts = 0
-
-    for attempt in range(max(1, settings.max_attempts)):
-        attempts = attempt + 1
-        prompt = build_prompt(
+    def prompt_for(retry_issues: list[str], attempt: int) -> str:
+        return build_prompt(
             jewellery_type, style, output_format,
-            palette_names=merged_palette[:4], notes=notes, retry_issues=issues, attempt=attempt,
+            palette_names=merged_palette[:4], notes=notes, retry_issues=retry_issues, attempt=attempt,
             num_references=len(prepared_list),
         )
 
-        results: list[Candidate] = []
-        first = next((p for p in provider_chain() if p.supports(style)), None)
-        n_candidates = 1 if (first is not None and first.deterministic) else tier["candidates"]
-        def make_candidate() -> Candidate:
-            data, provider_name = _render_once(
-                prompt,
-                prepared.jpeg_bytes,
-                aspect,
-                style,
-                jewellery_type,
-                extra_images=extra_full or None,
-                roi_jpeg=prepared.ai_jpeg_bytes,
-                roi_extra_images=extra_roi or None,
+    best: Candidate | None = None
+    issues: list[str] = []
+    attempts = 0
+    exact_fallback = False
+
+    if exact_piece:
+        best, attempts = _cutout(style, jewellery_type, prepared.jpeg_bytes, aspect), 1
+    elif hybrid:
+        best, attempts, exact_fallback = _hybrid(
+            prompt_for, prepared, extra_full, extra_roi, style=style, jewellery_type=jewellery_type,
+            aspect=aspect, candidates=tier["candidates"],
+        )
+    else:
+        for attempt in range(max(1, settings.max_attempts)):
+            attempts = attempt + 1
+            prompt = build_prompt(
+                jewellery_type, style, output_format,
+                palette_names=merged_palette[:4], notes=notes, retry_issues=issues, attempt=attempt,
+                num_references=len(prepared_list),
             )
-            check = _check(provider_name, prepared.ai_jpeg_bytes, data, extra_references=extra_roi or None)
-            return Candidate(data, provider_name, check)
 
-        errors: list[PipelineError] = []
-        with ThreadPoolExecutor(max_workers=n_candidates) as pool:
-            for fut in [pool.submit(make_candidate) for _ in range(n_candidates)]:
-                try:
-                    results.append(fut.result())
-                except PipelineError as exc:
-                    errors.append(exc)
+            results: list[Candidate] = []
+            first = next((p for p in provider_chain() if p.supports(style)), None)
+            n_candidates = 1 if (first is not None and first.deterministic) else tier["candidates"]
+            def make_candidate() -> Candidate:
+                data, provider_name = _render_once(
+                    prompt,
+                    prepared.jpeg_bytes,
+                    aspect,
+                    style,
+                    jewellery_type,
+                    extra_images=extra_full or None,
+                    roi_jpeg=prepared.ai_jpeg_bytes,
+                    roi_extra_images=extra_roi or None,
+                )
+                check = _check(provider_name, prepared.ai_jpeg_bytes, data, extra_references=extra_roi or None)
+                return Candidate(data, provider_name, check)
 
-        if not results:
-            raise errors[0]
+            errors: list[PipelineError] = []
+            with ThreadPoolExecutor(max_workers=n_candidates) as pool:
+                for fut in [pool.submit(make_candidate) for _ in range(n_candidates)]:
+                    try:
+                        results.append(fut.result())
+                    except PipelineError as exc:
+                        errors.append(exc)
 
-        # Prefer scored candidates; unscored (QA skipped) candidates tie at neutral.
-        results.sort(key=lambda c: (c.qa.score if c.qa.score is not None else 7.5), reverse=True)
-        top = results[0]
-        if best is None or (top.qa.score or 0) > (best.qa.score or 0):
-            best = top
-        if top.qa.passed:
-            best = top
-            break
-        issues = top.qa.issues
-        log.info("QA rejected attempt %d (score=%s issues=%s)", attempts, top.qa.score, issues)
+            if not results:
+                raise errors[0]
+
+            # Prefer scored candidates; unscored (QA skipped) candidates tie at neutral.
+            results.sort(key=lambda c: (c.qa.score if c.qa.score is not None else 7.5), reverse=True)
+            top = results[0]
+            if best is None or (top.qa.score or 0) > (best.qa.score or 0):
+                best = top
+            if top.qa.passed:
+                best = top
+                break
+            issues = top.qa.issues
+            log.info("QA rejected attempt %d (score=%s issues=%s)", attempts, top.qa.score, issues)
 
     assert best is not None
     if best.qa.score is not None and best.qa.score < QA_FAIL_FLOOR:
@@ -310,10 +399,11 @@ def generate(
     )
     # --- save to cache for reuse
     try:
-        _cache_put(cache_key, best.data, best.provider, {
-            "input_quality": prepared.quality_score, "input_exposure": prepared.exposure_score,
-            "hero_reference": hero_index + 1, "angles": len(prepared_list),
-        })
+        if not exact_fallback:  # a later try should get another chance at an AI picture
+            _cache_put(cache_key, best.data, best.provider, {
+                "input_quality": prepared.quality_score, "input_exposure": prepared.exposure_score,
+                "hero_reference": hero_index + 1, "angles": len(prepared_list),
+            })
     except Exception:  # noqa: BLE001
         log.warning("failed to write render cache for %s", cache_key)
     return GenerationResult(
@@ -328,4 +418,5 @@ def generate(
             "hero_reference": hero_index + 1, "angles": len(prepared_list)},
         attempts=attempts,
         warnings=warnings,
+        exact_fallback=exact_fallback,
     )
