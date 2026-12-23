@@ -1,6 +1,6 @@
 # Image pipeline: from phone photo to 4K studio picture
 
-23 December 2026. Research and recommendation; no code has been changed.
+23 December 2026. Research and recommendation. The first fixes in section 7 have since been made.
 
 **What this is based on:** published papers, model pages and price pages, plus a reading of our own code. Nothing was run
 on our photos and no paid service was called. Steps marked *(our judgement)* have no direct published proof.
@@ -200,7 +200,7 @@ Cost per **accepted** 4K picture, including rejected attempts. Excludes GST, pay
 
 ## 7. What to change in our code, in order
 
-**First fixes (done on 23 December 2026, not yet committed)**
+**First fixes (done on 23 December 2026, committed as `3133319`)**
 
 | # | Change | Where |
 |---|---|---|
