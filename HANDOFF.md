@@ -130,32 +130,14 @@ are framed close on models.
 
 ## Later work: phone-photo detail and real backgrounds
 
-A second chat was still finishing this when the handover was written. It:
+Committed and pushed (`3133319`). All 284 tests and the web type check pass on it.
 
-- keeps the full detail of large phone photos (up to 50 megapixels, upload limit raised from 15 to 30 MB),
-- stops photo preparation from changing the metal colour,
-- uses your own background photos when you put them in `assets/backgrounds/<look>/*.jpg`.
+- Large phone photos keep their detail: up to 4096 px is kept, and photos up to 65 megapixels and 30 MB are accepted.
+- Gold and silver are no longer warmed, cooled or over-saturated.
+- Your own background photos are used when you put them in `assets/backgrounds/<look>/*.jpg`.
+- Free cut-outs are built at the delivery size (2048 or 4096 px).
 
-**That chat will not commit until you tell it to.** Open it and type: `commit and push to the fork`.
-**To see whether this has happened**, look for a
-commit about photo detail or backgrounds on that branch. If there is none:
-
-- on the computer where this was built, commit and push what is in the folder:
-
-```powershell
-git add -A
-```
-
-```powershell
-git commit -m "feat: keep phone-photo detail and allow real background photos"
-```
-
-```powershell
-git push fork fix/image-pipeline
-```
-
-- from anywhere else, the branch `wip/unfinished-work` on the fork holds a copy taken while it was still being edited.
-  Run the tests (section 2) before using it.
+The branch `wip/unfinished-work` is an older, half-finished copy. Ignore it.
 
 ## 5. Test results
 
