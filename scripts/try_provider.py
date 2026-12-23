@@ -38,7 +38,6 @@ def main() -> int:
     print(f"input: {prepared.width}x{prepared.height}  sharpness={prepared.blur_score}  colours={prepared.palette_names}  angles={1 + len(extras_prepared)}")
     prompt = build_prompt(
         args.type, args.style, args.format,
-        palette_names=prepared.palette_names,
         num_references=1 + len(extras_prepared),
     )
     if args.show_prompt:

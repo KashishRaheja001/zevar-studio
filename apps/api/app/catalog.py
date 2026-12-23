@@ -1,6 +1,6 @@
 """Static product catalogue: jewellery types, looks (styles), output formats, quality tiers, credit packs.
 
-`placement`, `camera` and `keep` feed the prompt builder. `needs_model` / `flat` on styles decide
+`placement`, `frame`, `camera` and `keep` feed the prompt builder. `needs_model` / `flat` on styles decide
 whether the scene features a person or only the piece.
 """
 from __future__ import annotations
@@ -10,6 +10,7 @@ JEWELLERY_TYPES: list[dict] = [
         "key": "necklace_set", "label": "Necklace set", "sub": "Necklace with matching earrings", "hindi": "हार सेट",
         "placement": "worn by the model, the necklace resting naturally on the collarbone with the matching earrings visible",
         "flat": "the necklace laid in a natural curve with the matching earrings placed beside it",
+        "frame": "the head, neck and upper chest",
         "camera": "waist-up portrait, 85mm lens, shallow depth of field, the necklace sharp from centre pendant to clasp",
         "keep": "every pendant, drop, link and clasp of the necklace and the exact shape and size of both earrings",
     },
@@ -17,6 +18,7 @@ JEWELLERY_TYPES: list[dict] = [
         "key": "necklace", "label": "Necklace", "sub": "Long or short, on its own", "hindi": "हार",
         "placement": "worn by the model, draped naturally on the neckline",
         "flat": "laid in a graceful curve showing the full length of the chain and the centre piece",
+        "frame": "the neck and upper chest",
         "camera": "chest-up portrait, 85mm lens, shallow depth of field, focus locked on the centre motif",
         "keep": "the full length, the number of strands, every motif, bead and drop",
     },
@@ -24,6 +26,7 @@ JEWELLERY_TYPES: list[dict] = [
         "key": "earrings", "label": "Earrings", "sub": "A pair or a single piece", "hindi": "झुमके / बाली",
         "placement": "worn by the model, ear turned toward the camera, hair swept back so the earrings are fully visible",
         "flat": "the pair arranged symmetrically, front-facing",
+        "frame": "one ear, the jaw and the neck",
         "camera": "tight head-and-shoulder profile, 100mm macro-portrait lens, earring in razor focus",
         "keep": "the shape, size, drop length, every stone and every hanging element of the earrings",
     },
@@ -31,6 +34,7 @@ JEWELLERY_TYPES: list[dict] = [
         "key": "ring", "label": "Ring", "sub": "Finger jewellery", "hindi": "अंगूठी",
         "placement": "worn on a elegant, well-manicured hand, finger relaxed",
         "flat": "the ring standing upright on its band so the top face is visible",
+        "frame": "the hand",
         "camera": "100mm macro lens, the ring top and stone facets in razor focus",
         "keep": "the setting, the number, cut, colour and arrangement of stones, and the band profile",
     },
@@ -38,6 +42,7 @@ JEWELLERY_TYPES: list[dict] = [
         "key": "bangles", "label": "Bangles", "sub": "A stack or a single bangle", "hindi": "चूड़ियाँ / कंगन",
         "placement": "worn on a graceful wrist and forearm, hand softly posed",
         "flat": "the bangles stacked neatly, slightly fanned so each one is readable",
+        "frame": "the wrist and hand",
         "camera": "85mm lens, three-quarter view of wrist, the bangle pattern in sharp focus",
         "keep": "the exact count of bangles, their widths, patterns, stones and finish",
     },
@@ -45,6 +50,7 @@ JEWELLERY_TYPES: list[dict] = [
         "key": "bracelet", "label": "Bracelet", "sub": "Wrist jewellery", "hindi": "ब्रेसलेट",
         "placement": "worn on a graceful wrist, hand softly posed",
         "flat": "the bracelet laid open in a loose curve with the clasp visible",
+        "frame": "the wrist and hand",
         "camera": "85mm lens, three-quarter view of the wrist, clasp and links in sharp focus",
         "keep": "every link, charm, stone and the clasp design",
     },
@@ -52,6 +58,7 @@ JEWELLERY_TYPES: list[dict] = [
         "key": "pendant", "label": "Pendant", "sub": "Chain with a charm or locket", "hindi": "पेंडेंट",
         "placement": "worn by the model, hanging at the centre of the collarbone",
         "flat": "the pendant lying flat with its chain looped around it",
+        "frame": "the neck and collarbone",
         "camera": "100mm macro-portrait lens, the pendant face in razor focus, shallow depth of field",
         "keep": "the pendant's exact shape, surface detail, stones and the bail and chain",
     },
@@ -59,6 +66,7 @@ JEWELLERY_TYPES: list[dict] = [
         "key": "anklet", "label": "Anklet (payal)", "sub": "Ankle jewellery", "hindi": "पायल",
         "placement": "worn on a slender ankle, foot gracefully posed",
         "flat": "the anklet coiled loosely with its bells or charms facing the camera",
+        "frame": "the ankle and foot",
         "camera": "85mm lens, low angle on the ankle, the charm and chain detail sharp",
         "keep": "every link, bell, bead and the clasp",
     },
@@ -66,6 +74,7 @@ JEWELLERY_TYPES: list[dict] = [
         "key": "maang_tikka", "label": "Maang tikka", "sub": "Forehead jewellery", "hindi": "मांग टीका",
         "placement": "worn by the model at the centre parting, forehead and hairline visible",
         "flat": "the tikka laid flat with its chain fanned out to show the full length",
+        "frame": "the forehead and face",
         "camera": "tight front portrait, 100mm lens, the tikka in razor focus on the forehead",
         "keep": "the central pendant, the chain length, every stone and the hook",
     },

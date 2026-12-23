@@ -106,7 +106,7 @@ def test_render() -> bool:
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=92)
     jpeg = buf.getvalue()
-    prompt = build_prompt("necklace", "studio", "square", palette_names=["antique gold", "ruby red"])
+    prompt = build_prompt("necklace", "studio", "square")
     t0 = time.time()
     try:
         data, name = engine.render_test(jpeg, prompt, "1:1", "studio", "necklace")

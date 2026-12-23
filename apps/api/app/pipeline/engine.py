@@ -23,7 +23,7 @@ log = logging.getLogger("pipeline")
 QA_FAIL_FLOOR = 5
 
 # Disk cache for identical renders: same photos + provider/model + style + format + quality + notes.
-CACHE_VERSION = "v4"
+CACHE_VERSION = "v5"
 CACHE_MAX_AGE_DAYS = 14  # the cache holds customer photos, so it must not grow or keep them for ever
 CACHE_DIR = settings.data_dir / "render_cache"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -317,7 +317,7 @@ def generate(
     reference_others = [p for i, p in enumerate(prepared_list) if i != hero_index]
     extra_full = [p.jpeg_bytes for p in reference_others]
     extra_roi = [p.ai_jpeg_bytes for p in reference_others]
-    merged_palette: list[str] = []
+    merged_palette: list[str] = []  # kept with the QA record, not sent to the image model
     for p in prepared_list:
         for name in p.palette_names:
             if name not in merged_palette:
@@ -326,7 +326,7 @@ def generate(
     def prompt_for(retry_issues: list[str], attempt: int) -> str:
         return build_prompt(
             jewellery_type, style, output_format,
-            palette_names=merged_palette[:4], notes=notes, retry_issues=retry_issues, attempt=attempt,
+            notes=notes, retry_issues=retry_issues, attempt=attempt,
             num_references=len(prepared_list),
         )
 
@@ -347,7 +347,7 @@ def generate(
             attempts = attempt + 1
             prompt = build_prompt(
                 jewellery_type, style, output_format,
-                palette_names=merged_palette[:4], notes=notes, retry_issues=issues, attempt=attempt,
+                notes=notes, retry_issues=issues, attempt=attempt,
                 num_references=len(prepared_list),
             )
 

@@ -155,7 +155,7 @@ def provider_test():
     img.save(buf, format="JPEG", quality=92)
     jpeg = buf.getvalue()
 
-    prompt = build_prompt("necklace", "studio", "square", palette_names=["antique gold", "ruby red"])
+    prompt = build_prompt("necklace", "studio", "square")
     started = time.monotonic()
     try:
         data, name = engine.render_test(jpeg, prompt, "1:1", "studio", "necklace")
@@ -218,7 +218,7 @@ def reset_prompt(jewellery_type: str, style: str):
 @router.get("/prompts/preview")
 def preview_prompt(jewellery_type: str, style: str, output_format: str = "catalogue"):
     _validate_pair(jewellery_type, style)
-    return {"prompt": prompts.build_prompt(jewellery_type, style, output_format, palette_names=["antique gold", "ruby red"])}
+    return {"prompt": prompts.build_prompt(jewellery_type, style, output_format)}
 
 
 @router.get("/tickets")

@@ -7,12 +7,32 @@ from app.pipeline import preprocess, qa
 from app.prompts import FIDELITY, build_prompt
 
 
-def test_prompt_contains_fidelity_rules_and_palette():
-    p = build_prompt("necklace_set", "bridal", "catalogue", palette_names=["antique gold", "ruby red"], notes="soft smile")
+def test_prompt_contains_fidelity_rules_and_notes():
+    p = build_prompt("necklace_set", "bridal", "catalogue", notes="soft smile")
     assert "exact reproduction" in p and FIDELITY.splitlines()[0] in p
-    assert "antique gold, ruby red" in p
     assert "Indian bride" in p and "soft smile" in p
     assert "previous attempt was rejected" not in p
+
+
+def test_prompt_takes_colours_from_the_photo_not_from_measured_words():
+    # Measured names were often wrong (blue called "mint green") and overrode the photo.
+    p = build_prompt("earrings", "white", "catalogue", num_references=2)
+    assert "Copy the colour of every metal and stone exactly as it appears in the reference photos" in p
+    assert "Dominant tones" not in p
+
+
+@pytest.mark.parametrize("jtype,part", [("ring", "hand"), ("earrings", "ear"), ("bangles", "wrist"), ("pendant", "neck"),
+                                        ("anklet", "ankle"), ("maang_tikka", "forehead"), ("necklace", "neck")])
+def test_model_looks_frame_the_piece_close_with_no_other_jewellery(jtype, part):
+    p = build_prompt(jtype, "bridal", "catalogue")
+    framing = p.split("FRAMING: ")[1].split("\n")[0]
+    assert part in framing and "no jewellery other than the reference piece" in framing
+    assert p.index("FRAMING:") > p.index("SCENE:")  # it has to narrow what the scene asked for
+
+
+def test_piece_only_looks_and_close_up_keep_their_own_framing():
+    for style in ("white", "studio", "flatlay", "closeup"):
+        assert "FRAMING:" not in build_prompt("ring", style, "catalogue")
 
 
 def test_retry_prompt_names_issues():

@@ -332,8 +332,7 @@ def main(argv: list[str] | None = None) -> int:
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         futures = {}
         for piece, spec, style, price in jobs:
-            palette = list(dict.fromkeys(name for p in piece.prepared for name in p.palette_names))[:4]
-            prompt = build_prompt(piece.jtype, style, "catalogue", palette_names=palette, num_references=len(piece.prepared))
+            prompt = build_prompt(piece.jtype, style, "catalogue", num_references=len(piece.prepared))
             future = pool.submit(_make, piece, spec, style, prompt, get_scene(piece.jtype, style), price, enlarge, args.out)
             futures[future] = f"{piece.name}  {style}  {spec}"
         for done, future in enumerate(as_completed(futures), 1):
