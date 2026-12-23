@@ -23,3 +23,5 @@ web-next/.open-next/
 web-next/.wrangler/
 *.log
 .DS_Store
+samples/
+.superpowers/
