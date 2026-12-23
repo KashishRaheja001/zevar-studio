@@ -41,7 +41,7 @@ def _provider_sig() -> str:
 
 def _cache_key(inputs: list[bytes], jewellery_type: str, style: str, output_format: str, quality: str,
                notes: str | None = None, provider_sig: str | None = None,
-               exact_piece: bool = False, hybrid: bool = False) -> str:
+               exact_piece: bool = False) -> str:
     h = hashlib.sha256()
     h.update(CACHE_VERSION.encode())
     h.update((provider_sig if provider_sig is not None else _provider_sig()).encode())
@@ -54,7 +54,7 @@ def _cache_key(inputs: list[bytes], jewellery_type: str, style: str, output_form
     h.update(output_format.encode())
     h.update(quality.encode())
     h.update((notes or "").strip().encode())
-    h.update(bytes([exact_piece, hybrid]))
+    h.update(bytes([exact_piece]))
     return h.hexdigest()[:20]
 
 
@@ -196,18 +196,26 @@ def _cutout(style: str, jewellery_type: str, jpeg: bytes, aspect: str) -> Candid
                                              note="Cut-out of the original photo: no match check needed"))
 
 
-def _strict_check(reference: bytes, output: bytes, extra_references: list[bytes] | None) -> qa.QAResult:
+def _strict_check(reference: bytes, output: bytes, extra_references: list[bytes] | None, scene: str) -> qa.QAResult:
     for _ in range(2):
         try:
-            return qa.verify(reference, output, extra_references=extra_references)
+            result = qa.verify(reference, output, extra_references=extra_references, scene=scene)
+            providers.record("match_check", True)
+            return result
         except qa.CheckUnavailable as exc:
+            providers.record("match_check", False, str(exc))
             log.warning("%s", exc)
     return qa.QAResult(score=None, passed=False, note="match check unavailable")
 
 
 def _hybrid(prompt_for, prepared, extra_full: list[bytes], extra_roi: list[bytes], *, style: str,
-            jewellery_type: str, aspect: str, candidates: int) -> tuple[Candidate, int, bool]:
-    """AI renders that must pass the strict check; otherwise the cut-out. Returns (picture, rounds, fell back)."""
+            jewellery_type: str, aspect: str, candidates: int) -> tuple[Candidate, int, str | None]:
+    """AI renders that must pass the strict check; otherwise the cut-out.
+
+    Returns (picture, rounds, why it fell back to the cut-out or None).
+    """
+    scene = get_scene(jewellery_type, style)
+    reason = "AI image service unavailable"
     chain = providers.reconstruction_chain()
     issues: list[str] = []
     rendered = False
@@ -219,7 +227,7 @@ def _hybrid(prompt_for, prepared, extra_full: list[bytes], extra_roi: list[bytes
             prompt, prepared.jpeg_bytes, aspect, style, jewellery_type, extra_images=extra_full or None,
             roi_jpeg=prepared.ai_jpeg_bytes, roi_extra_images=extra_roi or None, chain=chain,
         )
-        return Candidate(data, name, _strict_check(prepared.ai_jpeg_bytes, data, extra_roi or None))
+        return Candidate(data, name, _strict_check(prepared.ai_jpeg_bytes, data, extra_roi or None, scene))
 
     for attempt in range(rounds):
         prompt = prompt_for(issues, attempt)
@@ -233,13 +241,18 @@ def _hybrid(prompt_for, prepared, extra_full: list[bytes], extra_roi: list[bytes
         rendered = rendered or bool(results)
         passed = [c for c in results if c.qa.passed]
         if passed:
-            return max(passed, key=lambda c: c.qa.score or 0), attempt + 1, False
-        if results:
-            issues = max(results, key=lambda c: c.qa.score or 0).qa.issues
-            log.info("match check rejected round %d: %s", attempt + 1, issues)
+            return max(passed, key=lambda c: c.qa.score or 0), attempt + 1, None
+        judged = [c for c in results if c.qa.score is not None]
+        if not judged:  # the AI or the check is down: more renders would only cost money and time
+            if results:
+                reason = results[0].qa.note
+            break
+        issues = max(judged, key=lambda c: c.qa.score).qa.issues
+        reason = "; ".join(issues) or "score too low"
+        log.info("match check rejected round %d: %s", attempt + 1, issues)
 
     if providers.exact_available(style):
-        return _cutout(style, jewellery_type, prepared.jpeg_bytes, aspect), rounds, True
+        return _cutout(style, jewellery_type, prepared.jpeg_bytes, aspect), attempt + 1, reason
     if not rendered and service_error is not None:
         raise service_error
     raise PipelineError(NOT_FAITHFUL)
@@ -266,8 +279,9 @@ def generate(
     # --- cache hit: identical photo(s) + provider/model + style + prompt + format + quality + notes
     hybrid = not exact_piece and providers.hybrid_active()
     cache_key = _cache_key(all_raw, jewellery_type, style, output_format, quality, notes=notes,
-                           exact_piece=exact_piece, hybrid=hybrid)
-    cached = _cache_get(cache_key)
+                           exact_piece=exact_piece)
+    # A paid AI picture is always new: Regenerate must not charge again for the stored one.
+    cached = None if hybrid else _cache_get(cache_key)
     if cached is not None:
         cached_path, cached_provider, info = cached
         log.info("cache hit for %s (provider=%s)", cache_key, cached_provider)
@@ -319,12 +333,12 @@ def generate(
     best: Candidate | None = None
     issues: list[str] = []
     attempts = 0
-    exact_fallback = False
+    fallback_reason: str | None = None
 
     if exact_piece:
         best, attempts = _cutout(style, jewellery_type, prepared.jpeg_bytes, aspect), 1
     elif hybrid:
-        best, attempts, exact_fallback = _hybrid(
+        best, attempts, fallback_reason = _hybrid(
             prompt_for, prepared, extra_full, extra_roi, style=style, jewellery_type=jewellery_type,
             aspect=aspect, candidates=tier["candidates"],
         )
@@ -405,7 +419,7 @@ def generate(
     )
     # --- save to cache for reuse
     try:
-        if not exact_fallback:  # a later try should get another chance at an AI picture
+        if not hybrid:
             _cache_put(cache_key, best.data, best.provider, {
                 "input_quality": prepared.quality_score, "input_exposure": prepared.exposure_score,
                 "hero_reference": hero_index + 1, "angles": len(prepared_list),
@@ -421,8 +435,9 @@ def generate(
         provider=best.provider,
         qa={**best.qa.as_dict(), "palette": merged_palette[:4], "blur_score": prepared.blur_score,
             "input_quality": prepared.quality_score, "input_exposure": prepared.exposure_score,
-            "hero_reference": hero_index + 1, "angles": len(prepared_list)},
+            "hero_reference": hero_index + 1, "angles": len(prepared_list),
+            **({"fallback_reason": fallback_reason} if fallback_reason else {})},
         attempts=attempts,
         warnings=warnings,
-        exact_fallback=exact_fallback,
+        exact_fallback=fallback_reason is not None,
     )

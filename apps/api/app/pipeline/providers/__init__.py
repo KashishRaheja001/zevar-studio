@@ -89,6 +89,13 @@ def hybrid_active() -> bool:
     return bool(settings.gemini_api_key and settings.qa_enabled and reconstruction_chain())
 
 
+def ai_services() -> list[str]:
+    """Outside AI services that receive customer photos with the current settings, for the privacy line."""
+    labels = {"gemini": "Google's AI", "fal": "fal.ai"}
+    chain = reconstruction_chain() if hybrid_active() else provider_chain()
+    return [labels[p.name] for p in chain if p.name in labels]
+
+
 def exact_available(style_key: str) -> bool:
     cutout = _REGISTRY["cutout"]
     return cutout.available() and cutout.supports(style_key)

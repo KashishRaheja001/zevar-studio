@@ -19,7 +19,7 @@ type Step = 1 | 2 | 3 | 4 | 5;
 const SET_LOOKS = ["white", "macro", "flatlay", "closeup"];
 
 export const EXACT_FALLBACK_NOTE =
-  "Our AI version did not match your piece closely enough, so this is your exact piece on a clean background. It cost 1 credit.";
+  "We could not make an AI version that matches your piece closely enough, so this is your exact piece on a clean background. It cost 1 credit.";
 
 const STEP_LABELS: Record<Step, string> = {
   1: "Upload photograph",
@@ -110,6 +110,7 @@ function Wizard() {
   const low = need > user.credits;
   const maintenance = !!config.maintenance?.on;
   const exactLooks = config.exact_piece_styles ?? [];
+  const aiServices = config.ai_services ?? [];
   const exact = sel.exact && !!sel.style && exactLooks.includes(sel.style);
   const setLooks = SET_LOOKS.filter((key) => config.styles.some((s) => s.key === key && s.available !== false));
   const setCost = setLooks.length * (config.quality.standard?.credits ?? 1);
@@ -317,11 +318,10 @@ function Wizard() {
             />
           </div>
 
-          {config.google_ai && (
+          {aiServices.length > 0 && (
             <p className="font-body text-body-sm text-light-on-surface-variant">
-              {exactLooks.length > 0
-                ? "Photos are sent to Google's AI to make your picture, unless you choose Exact piece."
-                : "Photos are sent to Google's AI to make your picture."}
+              Photos are sent to {aiServices.join(" or ")} to make your picture
+              {exactLooks.length > 0 ? ", unless you choose Exact piece." : "."}
             </p>
           )}
 
@@ -893,7 +893,8 @@ function Wizard() {
                 >
                   Generate studio photo
                 </BusyButton>
-                {jobCount === 1 && setLooks.length > 1 && (
+                {/* The set is made by AI, so it is not offered to someone who chose Exact piece. */}
+                {!exact && jobCount === 1 && setLooks.length > 1 && (
                   <button
                     type="button"
                     disabled={busy || maintenance || setCost > user.credits}

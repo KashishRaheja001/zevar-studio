@@ -43,8 +43,8 @@ export interface SiteConfig {
   styles: Style[];
   /** Looks that offer "Exact piece". Empty when AI is off or the cut-out is not installed. */
   exact_piece_styles: string[];
-  /** Photos go to Google's AI with the current settings. */
-  google_ai: boolean;
+  /** Outside AI services that receive photos with the current settings. */
+  ai_services: string[];
   formats: Format[];
   quality: Record<string, QualityTier>;
   packages: Pack[];

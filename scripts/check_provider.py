@@ -77,7 +77,8 @@ def check_gemini() -> bool:
     if settings.gemini_qa_model in names:
         ok(f"GEMINI_QA_MODEL '{settings.gemini_qa_model}' exists (match check)")
     else:
-        bad(f"GEMINI_QA_MODEL '{settings.gemini_qa_model}' was not found; the match check will be skipped.")
+        bad(f"GEMINI_QA_MODEL '{settings.gemini_qa_model}' was not found. No AI picture can pass without the match check, so fix this first.")
+        good = False
     return good
 
 

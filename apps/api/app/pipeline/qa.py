@@ -27,7 +27,7 @@ added, removed or distorted. Also check the generated image for leftover display
 melted metal, extra fingers, text or watermarks.
 
 Reply with JSON only:
-{"score": <integer 0-10, 10 = indistinguishable piece>, "same_design": <true|false>, "issues": [<short strings, max 4>]}"""
+{{"score": <integer 0-10, 10 = indistinguishable piece>, "same_design": <true|false>, "issues": [<short strings, max 4>]}}"""
 
 
 @dataclass
@@ -191,27 +191,33 @@ VERIFY_QUESTIONS = ("stone_count", "stone_colour", "metal_colour", "shape", "par
 VERIFY_PROMPT = """You are a strict quality inspector for a jewellery photography service.
 The first {ref_count} image(s) are the customer's reference photo(s) of a real piece of jewellery. The LAST image is a generated photo that must show THE SAME piece.
 Compare only the jewellery; ignore background, person, lighting and styling.
-
+{scene_note}
 Answer each with "yes" (it matches), "no" (it does not) or "unsure":
 - stone_count: the number and arrangement of stones and pearls is the same
 - stone_colour: stone, pearl and enamel colours are the same
 - metal_colour: metal colour and finish are the same
 - shape: overall design, proportions, chain or link pattern and motifs are the same
 - parts: nothing is missing and nothing was added
-- clean: no display stand, tag, stray hand, extra finger, melted metal, text or watermark
+- clean: nothing left over from the reference photo (its stand, bust, tag, hand or clutter), and no extra fingers, melted metal, text or watermark
 
 Reply with JSON only:
 {{"score": <integer 0-10, 10 = indistinguishable piece>, "stone_count": "", "stone_colour": "", "metal_colour": "", "shape": "", "parts": "", "clean": "", "issues": [<short strings, max 4>]}}"""
 
 
-def verify(reference_jpeg: bytes, output: bytes, *, extra_references: list[bytes] | None = None) -> QAResult:
-    """Pass only when every question is answered well. Raises CheckUnavailable when there is no usable answer."""
+def verify(reference_jpeg: bytes, output: bytes, *, extra_references: list[bytes] | None = None,
+           scene: str | None = None) -> QAResult:
+    """Pass only when every question is answered well. Raises CheckUnavailable when there is no usable answer.
+
+    `scene` is what the photo was asked to look like, so a requested riser or model is not reported as clutter.
+    """
     problem = _sanity(output)
     if problem:
         return QAResult(score=0, passed=False, issues=[problem])
 
     refs = [reference_jpeg, *(extra_references or [])]
-    parts: list[dict] = [{"text": VERIFY_PROMPT.format(ref_count=len(refs))}]
+    scene_note = (f"The photo was asked to look like this, so any surface, prop or person described here is allowed: {scene}\n"
+                  if scene else "")
+    parts: list[dict] = [{"text": VERIFY_PROMPT.format(ref_count=len(refs), scene_note=scene_note)}]
     try:
         for image in (*refs, output):
             data = base64.b64encode(_jpeg(image, max_side=2048)).decode()

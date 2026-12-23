@@ -68,7 +68,9 @@ class GeminiProvider(ImageProvider):
                 timeout=settings.provider_timeout,
             )
         except httpx.HTTPError as exc:
-            raise ProviderError(f"Gemini request failed: {exc.__class__.__name__}", retryable=True) from exc
+            # A hung call has already used the whole timeout and may still be billed, so it is not repeated.
+            raise ProviderError(f"Gemini request failed: {exc.__class__.__name__}",
+                                retryable=not isinstance(exc, httpx.ReadTimeout)) from exc
 
         if resp.status_code in (429, 500, 502, 503, 504):
             raise ProviderError(f"Gemini is busy (HTTP {resp.status_code})", retryable=True)

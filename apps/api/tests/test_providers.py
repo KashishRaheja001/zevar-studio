@@ -194,3 +194,15 @@ def test_gemini_multi_angle_request_and_cache_isolation(monkeypatch, tmp_path):
     engine._cache_put("gemkey", _png(), "gemini", {})
     hit = engine._cache_get("gemkey")
     assert hit is not None and hit[1] == "gemini"
+
+
+def test_gemini_timeout_is_not_repeated(monkeypatch):
+    """A hung call already took minutes and may still be billed."""
+    def hang(*a, **k):
+        raise httpx.ReadTimeout("slow")
+
+    monkeypatch.setattr(settings, "gemini_api_key", "k")
+    monkeypatch.setattr(httpx, "post", hang)
+    with pytest.raises(ProviderError) as exc:
+        gemini_mod.GeminiProvider().edit(_png(), "p", "1:1")
+    assert not exc.value.retryable

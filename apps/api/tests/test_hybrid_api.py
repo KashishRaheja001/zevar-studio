@@ -94,11 +94,16 @@ def test_config_lists_exact_piece_styles(client, monkeypatch, cutout_ready):
     assert client.get("/api/config").json()["exact_piece_styles"] == ["white", "macro"]
 
 
-def test_config_says_when_photos_go_to_google(client, monkeypatch):
-    assert client.get("/api/config").json()["google_ai"] is False
+def test_config_names_the_ai_services_that_get_photos(client, monkeypatch):
+    def services():
+        return client.get("/api/config").json()["ai_services"]
+
+    assert services() == []
     monkeypatch.setattr(settings, "gemini_api_key", "k")
-    assert client.get("/api/config").json()["google_ai"] is True  # hybrid
+    assert services() == ["Google's AI"]
+    monkeypatch.setattr(settings, "fal_key", "f")
+    assert services() == ["Google's AI", "fal.ai"]
     monkeypatch.setattr(settings, "qa_enabled", False)
-    assert client.get("/api/config").json()["google_ai"] is False  # mock renders, no check
+    assert services() == []  # demo renders only
     monkeypatch.setattr(settings, "provider", "gemini")
-    assert client.get("/api/config").json()["google_ai"] is True
+    assert services() == ["Google's AI"]

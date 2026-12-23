@@ -133,6 +133,7 @@ STYLES: list[dict] = [
     {
         "key": "closeup", "label": "Close-up", "desc": "Tight crop on the detail",
         "needs_model": True, "flat": False,
+        "camera": "100mm macro lens, tight crop with the piece filling about half the frame, the whole piece sharp",
         "scene": "A tight beauty close-up of the piece being worn by an Indian model. Crop to only the part of the body "
                  "that carries it: the neck and collarbone, the ear and jawline, the hand, the wrist, the ankle or the "
                  "forehead. The eyes and full face are out of frame unless the piece is worn on the forehead. Real skin "

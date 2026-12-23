@@ -49,6 +49,11 @@ SINGLE_ANGLE_NOTE = (
     "in that photo. Do not rotate it or show a side that is not visible there."
 )
 
+WORN_SINGLE_ANGLE_NOTE = (
+    "VIEWING ANGLE: Only one photo is given. Let the piece sit naturally on the body, but show the side seen in that photo and "
+    "do not reveal or invent a side that is not visible there."
+)
+
 PRODUCT_CAMERA = "100mm macro lens at a small aperture, the whole piece in sharp focus from edge to edge"
 
 NEGATIVES = (
@@ -145,7 +150,7 @@ def build_prompt(
     if num_references > 1:
         parts.append(MULTI_ANGLE_NOTE.format(count=num_references))
     else:
-        parts.append(SINGLE_ANGLE_NOTE)
+        parts.append(WORN_SINGLE_ANGLE_NOTE if st["needs_model"] else SINGLE_ANGLE_NOTE)
 
     detail = f"Jewellery type: {jt['label']}. Pay special attention to {jt['keep']}."
     if palette_names:
@@ -157,7 +162,8 @@ def build_prompt(
 
     parts.append("SCENE: " + scene)
     parts.append(f"PLACEMENT: The piece is {placement}.")
-    parts.append(f"CAMERA: {jt['camera'] if st['needs_model'] else PRODUCT_CAMERA}.")
+    camera = st.get("camera") or (jt["camera"] if st["needs_model"] else PRODUCT_CAMERA)
+    parts.append(f"CAMERA: {camera}.")
     # Some image models ignore the API-level aspect ratio, so it is also stated in the prompt.
     parts.append("COMPOSITION: " + fmt["compose"] + f" The final image must have a {fmt['ratio']} aspect ratio.")
     if notes:

@@ -90,3 +90,22 @@ def test_blank_output_fails_without_calling_the_model(monkeypatch):
     monkeypatch.setattr(httpx, "post", boom)
     result = qa.verify(_png(), _png(flat=True))
     assert result.score == 0 and not result.passed
+
+
+def test_requested_props_are_allowed(monkeypatch):
+    sent = {}
+
+    def post(*a, json=None, **k):
+        sent["prompt"] = json["contents"][0]["parts"][0]["text"]
+        return _Resp(__import__("json").dumps(ALL_YES))
+
+    monkeypatch.setattr(httpx, "post", post)
+    qa.verify(_png(), _png(), scene="on an emerald velvet riser")
+    assert "on an emerald velvet riser" in sent["prompt"] and "allowed" in sent["prompt"]
+
+
+def test_older_check_works_with_a_key_set(monkeypatch):
+    """Used by the admin test button and the setup scripts; its prompt used to crash as soon as a key was added."""
+    monkeypatch.setattr(settings, "qa_enabled", True)
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: _Resp('{"score": 9, "same_design": true, "issues": []}'))
+    assert qa.inspect(_png(), _png()).score == 9

@@ -39,6 +39,14 @@ def client():
         yield c
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _tables():
+    """Prompts read the database, so any test file must be able to run on its own."""
+    from app.db import init_db
+
+    init_db()
+
+
 @pytest.fixture(autouse=True)
 def _reset_rate_limits():
     from app.security import limiter

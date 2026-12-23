@@ -110,15 +110,38 @@ def test_model_look_fails_with_refund_message(hybrid, sample_jpeg, tmp_path):
         _go(sample_jpeg, tmp_path, style="bridal")
 
 
-def test_check_unavailable_retries_once_then_fails(hybrid, sample_jpeg, tmp_path):
+def test_check_unavailable_retries_the_check_but_does_not_pay_for_more_renders(hybrid, sample_jpeg, tmp_path):
     hybrid.verdicts[:] = [None]
     res = _go(sample_jpeg, tmp_path)
-    assert len(hybrid.ai.prompts) == 2 and len(hybrid.checks) == 4 and res.exact_fallback
+    assert len(hybrid.ai.prompts) == 1 and len(hybrid.checks) == 2 and res.exact_fallback
+    assert "check" in res.qa["fallback_reason"]
+    assert providers.status()["health"]["match_check"]["failed"] >= 1  # visible to the admin
 
 
-def test_ai_service_down_uses_cutout(hybrid, sample_jpeg, tmp_path):
+def test_ai_service_down_uses_cutout_after_one_round(hybrid, sample_jpeg, tmp_path):
     hybrid.ai.error = True
-    assert _go(sample_jpeg, tmp_path).exact_fallback
+    res = _go(sample_jpeg, tmp_path)
+    assert res.exact_fallback and len(hybrid.ai.prompts) == 1
+    assert "service" in res.qa["fallback_reason"]
+
+
+def test_fallback_reason_names_what_did_not_match(hybrid, sample_jpeg, tmp_path):
+    hybrid.verdicts[:] = [BAD]
+    assert "shape does not match" in _go(sample_jpeg, tmp_path).qa["fallback_reason"]
+
+
+def test_paying_again_makes_a_new_picture(hybrid, sample_jpeg, tmp_path):
+    """Regenerate is charged, so it must never hand back the same stored picture."""
+    _go(sample_jpeg, tmp_path)
+    _go(sample_jpeg, tmp_path)
+    assert len(hybrid.ai.prompts) == 2
+
+
+def test_the_check_is_told_which_look_was_asked_for(hybrid, sample_jpeg, tmp_path, monkeypatch):
+    seen = {}
+    monkeypatch.setattr(qa, "verify", lambda *a, **k: seen.update(k) or qa.QAResult(**GOOD))
+    _go(sample_jpeg, tmp_path, style="showroom")
+    assert "velvet riser" in seen["scene"]
 
 
 def test_ai_service_down_on_model_look_says_so(hybrid, sample_jpeg, tmp_path):

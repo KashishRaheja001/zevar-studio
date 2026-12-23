@@ -25,7 +25,7 @@ from app.catalog import FORMAT_BY_KEY, STYLE_BY_KEY, TYPE_BY_KEY  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.db import init_db  # noqa: E402
 from app.pipeline import preprocess, providers, qa  # noqa: E402
-from app.prompts import build_prompt  # noqa: E402
+from app.prompts import build_prompt, get_scene  # noqa: E402
 
 COLUMNS = ["photo", "model", "style", "check_passed", "score", "seconds", "price_usd", "verdict"]
 FORMAT = "square"
@@ -141,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
                     name = f"{path.name}.{model}.{style}.jpg".replace("/", "_")
                     image.save(args.out / name, format="JPEG", quality=95)
                     try:
-                        check = qa.verify(prepared.ai_jpeg_bytes, data)
+                        check = qa.verify(prepared.ai_jpeg_bytes, data, scene=get_scene(jtype, style))
                         passed, score = str(check.passed), check.score
                     except qa.CheckUnavailable as exc:
                         print(f"  {exc}")

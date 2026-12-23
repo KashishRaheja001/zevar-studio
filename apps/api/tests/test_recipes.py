@@ -27,3 +27,13 @@ def test_product_looks_are_not_asked_for_a_portrait(client):
         prompt = build_prompt(jewellery_type, "white", "square")
         assert not any(w in prompt for w in ("portrait", "profile,", "view of wrist", "forehead"))
         assert "portrait" in build_prompt("necklace_set", "bridal", "square")
+
+
+def test_close_up_has_one_framing(client):
+    for jewellery_type in ("necklace_set", "necklace", "maang_tikka"):
+        assert "portrait" not in build_prompt(jewellery_type, "closeup", "square")
+
+
+def test_worn_piece_may_sit_naturally_on_the_body(client):
+    worn = build_prompt("necklace", "bridal", "square", num_references=1)
+    assert "same arrangement" not in worn and "sit naturally" in worn and "not visible" in worn
