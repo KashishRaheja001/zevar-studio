@@ -58,6 +58,8 @@ class Prepared:
     warnings: list[str] = field(default_factory=list)
     ai_jpeg_bytes: bytes = b""
     roi_box: tuple[int, int, int, int] | None = None
+    # Oriented and resized, but not colour-adjusted: what gets stored, so enhancement is applied only once.
+    source_jpeg_bytes: bytes = b""
 
     def __post_init__(self) -> None:
         if not self.ai_jpeg_bytes:
@@ -214,6 +216,9 @@ def prepare(data: bytes) -> Prepared:
         img = img.resize((round(w * scale), round(h * scale)), Image.Resampling.LANCZOS)
         w, h = img.size
 
+    sbuf = io.BytesIO()
+    img.save(sbuf, format="JPEG", quality=92, optimize=True)
+
     # Find the jewellery ROI after resizing so busy showroom backgrounds don't skew metal tones or waste AI pixels.
     roi_box = matte.estimate_roi_box(np.asarray(img), settings.cutout_model_path)
     sample_img = img.crop(roi_box) if roi_box is not None else img
@@ -256,4 +261,5 @@ def prepare(data: bytes) -> Prepared:
         exposure_score=exposure_score,
         palette_names=palette_names,
         warnings=warnings,
+        source_jpeg_bytes=sbuf.getvalue(),
     )

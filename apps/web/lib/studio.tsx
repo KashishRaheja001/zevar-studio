@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { api, auth } from "./api";
 import { useSession } from "./session";
 import { useSite } from "./site";
+import { shrinkForUpload } from "./shrink";
 import type { Job, SiteConfig, User } from "./types";
 
 export const MAX_FILES = 10;
@@ -76,7 +77,7 @@ export function StudioProvider({ config, user: initialUser, children }: { config
       if (f.status !== "uploading" || started.current.has(f.id)) continue;
       started.current.add(f.id);
       slots -= 1;
-      api.upload(f.file)
+      shrinkForUpload(f.file).then((file) => api.upload(file))
         .then((res) => patchFile(f.id, {
           status: "ready", uploadId: res.upload_id, warnings: res.warnings || [], qualityScore: res.quality_score,
         }))

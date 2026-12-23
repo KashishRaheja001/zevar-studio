@@ -131,11 +131,12 @@ def test_delete_account_needs_password_and_erases_everything(client, sample_jpeg
         if client.get(f"/api/jobs/{job['id']}", headers=h).json()["status"] in ("completed", "failed"):
             break
         time.sleep(0.5)
-    assert (settings.generated_dir / s["user"]["id"]).exists()
+    assert (settings.data_dir / "outputs" / s["user"]["id"]).exists()
     assert client.request("DELETE", "/api/users/me", json={"password": "nope-nope-1"}, headers=h).status_code == 403
     assert client.request("DELETE", "/api/users/me", json={"password": PW}, headers=h).status_code == 200
     assert client.post("/api/auth/login", json={"email": "leaving@example.com", "password": PW}).status_code == 401
     assert not (settings.generated_dir / s["user"]["id"]).exists()
+    assert not (settings.data_dir / "outputs" / s["user"]["id"]).exists()
     assert not (settings.uploads_dir / s["user"]["id"]).exists()
 
 

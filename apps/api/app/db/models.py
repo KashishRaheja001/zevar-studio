@@ -72,6 +72,8 @@ class Job(Base):
     __table_args__ = (
         Index("idx_jobs_user", "user_id", "created_at"),
         Index("idx_jobs_status", "status", "created_at"),
+        Index("idx_jobs_upload", "upload_id"),
+        Index("idx_jobs_created", "created_at"),
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -116,6 +118,7 @@ class Order(Base):
     __tablename__ = "orders"
     __table_args__ = (
         Index("idx_orders_user_status", "user_id", "status"),
+        Index("idx_orders_created", "created_at"),
     )
 
     id: Mapped[str] = mapped_column(String(128), primary_key=True)

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from ..catalog import FORMAT_BY_KEY, QUALITY
 from ..config import settings
-from ..prompts import build_prompt
+from ..prompts import build_prompt, get_scene
 from . import postprocess, preprocess, qa
 from . import providers
 from .providers import ProviderError, provider_chain
@@ -23,7 +23,8 @@ log = logging.getLogger("pipeline")
 QA_FAIL_FLOOR = 5
 
 # Disk cache for identical renders: same photos + provider/model + style + format + quality + notes.
-CACHE_VERSION = "v2"
+CACHE_VERSION = "v3"
+CACHE_MAX_AGE_DAYS = 14  # the cache holds customer photos, so it must not grow or keep them for ever
 CACHE_DIR = settings.data_dir / "render_cache"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -47,6 +48,7 @@ def _cache_key(inputs: list[bytes], jewellery_type: str, style: str, output_form
         h.update(len(data).to_bytes(8, "big"))
         h.update(data)
     h.update(jewellery_type.encode())
+    h.update(get_scene(jewellery_type, style).encode())  # an admin editing the prompt must not get the old render
     h.update(style.encode())
     h.update(output_format.encode())
     h.update(quality.encode())
@@ -54,26 +56,35 @@ def _cache_key(inputs: list[bytes], jewellery_type: str, style: str, output_form
     return h.hexdigest()[:20]
 
 
-def _cache_get(key: str) -> tuple[Path, str] | None:
+def _cache_get(key: str) -> tuple[Path, str, dict] | None:
     path = CACHE_DIR / f"{key}.jpg"
-    if not path.exists():
-        return None
     meta = CACHE_DIR / f"{key}.json"
-    provider_name = settings.provider
-    if meta.exists():
+    if not path.exists() or not meta.exists():
+        return None
+    try:
+        data = json.loads(meta.read_text(encoding="utf-8"))
+        return path, data.get("provider") or settings.provider, data.get("info") or {}
+    except Exception:  # noqa: BLE001 - a damaged entry is just a miss
+        return None
+
+
+def _cache_prune() -> None:
+    cutoff = time.time() - CACHE_MAX_AGE_DAYS * 86400
+    for entry in CACHE_DIR.iterdir():
         try:
-            provider_name = json.loads(meta.read_text(encoding="utf-8")).get("provider") or provider_name
-        except Exception:  # noqa: BLE001
+            if entry.stat().st_mtime < cutoff:
+                entry.unlink()
+        except OSError:
             pass
-    return path, provider_name
 
 
-def _cache_put(key: str, data: bytes, provider_name: str) -> Path | None:
+def _cache_put(key: str, data: bytes, provider_name: str, info: dict) -> Path | None:
     if provider_name == "mock":
         return None
+    _cache_prune()
     path = CACHE_DIR / f"{key}.jpg"
     path.write_bytes(data)
-    (CACHE_DIR / f"{key}.json").write_text(json.dumps({"provider": provider_name}), encoding="utf-8")
+    (CACHE_DIR / f"{key}.json").write_text(json.dumps({"provider": provider_name, "info": info}), encoding="utf-8")
     return path
 
 
@@ -171,6 +182,34 @@ def generate(
     base_name: str,
 ) -> GenerationResult:
     all_raw = [input_bytes, *(extra_inputs or [])]
+    tier = QUALITY[quality]
+    fmt = FORMAT_BY_KEY[output_format]
+    aspect = fmt["ratio"]
+
+    # --- cache hit: identical photo(s) + provider/model + style + prompt + format + quality + notes
+    cache_key = _cache_key(all_raw, jewellery_type, style, output_format, quality, notes=notes)
+    cached = _cache_get(cache_key)
+    if cached is not None:
+        cached_path, cached_provider, info = cached
+        log.info("cache hit for %s (provider=%s)", cache_key, cached_provider)
+        finished = postprocess.finish(
+            cached_path.read_bytes(),
+            ratio_w=fmt["w"], ratio_h=fmt["h"], long_side=tier["long_side"],
+            out_dir=out_dir, base=base_name,
+            snap_white=(style == "white"),
+        )
+        return GenerationResult(
+            full_path=finished.full_path,
+            thumb_path=finished.thumb_path,
+            original_path=finished.original_path,
+            width=finished.width,
+            height=finished.height,
+            provider=cached_provider,
+            qa={"score": None, "passed": True, "skipped": True, "note": "cached render", **info},
+            attempts=0,
+            warnings=["served from cache"],
+        )
+
     try:
         prepared_list = [preprocess.prepare(raw) for raw in all_raw]
     except preprocess.InputRejected as exc:
@@ -191,38 +230,6 @@ def generate(
             if name not in merged_palette:
                 merged_palette.append(name)
 
-    # --- cache hit: identical photo(s) + provider/model + style + format + quality + notes -> reuse previous render
-    tier = QUALITY[quality]
-    fmt = FORMAT_BY_KEY[output_format]
-    aspect = fmt["ratio"]
-    cache_key = _cache_key(all_raw, jewellery_type, style, output_format, quality, notes=notes)
-    cached = _cache_get(cache_key)
-    if cached is not None:
-        cached_path, cached_provider = cached
-        if cached_provider != "mock":
-            log.info("cache hit for %s (provider=%s)", cache_key, cached_provider)
-            finished = postprocess.finish(
-                cached_path.read_bytes(),
-                ratio_w=fmt["w"], ratio_h=fmt["h"], long_side=tier["long_side"],
-                out_dir=out_dir, base=base_name,
-                snap_white=(style == "white" and cached_provider != "mock"),
-            )
-            return GenerationResult(
-                full_path=finished.full_path,
-                thumb_path=finished.thumb_path,
-                original_path=finished.original_path,
-                width=finished.width,
-                height=finished.height,
-                provider=cached_provider,
-                qa={
-                    "score": None, "passed": True, "skipped": True, "note": "cached render",
-                    "input_quality": prepared.quality_score, "input_exposure": prepared.exposure_score,
-                    "hero_reference": hero_index + 1, "angles": len(prepared_list),
-                },
-                attempts=0,
-                warnings=["served from cache"],
-            )
-
     best: Candidate | None = None
     issues: list[str] = []
     attempts = 0
@@ -238,32 +245,27 @@ def generate(
         results: list[Candidate] = []
         first = next((p for p in provider_chain() if p.supports(style)), None)
         n_candidates = 1 if (first is not None and first.deterministic) else tier["candidates"]
+        def make_candidate() -> Candidate:
+            data, provider_name = _render_once(
+                prompt,
+                prepared.jpeg_bytes,
+                aspect,
+                style,
+                jewellery_type,
+                extra_images=extra_full or None,
+                roi_jpeg=prepared.ai_jpeg_bytes,
+                roi_extra_images=extra_roi or None,
+            )
+            check = _check(provider_name, prepared.ai_jpeg_bytes, data, extra_references=extra_roi or None)
+            return Candidate(data, provider_name, check)
+
+        errors: list[PipelineError] = []
         with ThreadPoolExecutor(max_workers=n_candidates) as pool:
-            futures = [
-                pool.submit(
-                    _render_once,
-                    prompt,
-                    prepared.jpeg_bytes,
-                    aspect,
-                    style,
-                    jewellery_type,
-                    extra_images=extra_full or None,
-                    roi_jpeg=prepared.ai_jpeg_bytes,
-                    roi_extra_images=extra_roi or None,
-                )
-                for _ in range(n_candidates)
-            ]
-            errors: list[PipelineError] = []
-            for fut in futures:
+            for fut in [pool.submit(make_candidate) for _ in range(n_candidates)]:
                 try:
-                    data, provider_name = fut.result()
+                    results.append(fut.result())
                 except PipelineError as exc:
                     errors.append(exc)
-                    continue
-                results.append(Candidate(
-                    data, provider_name,
-                    _check(provider_name, prepared.ai_jpeg_bytes, data, extra_references=extra_roi or None),
-                ))
 
         if not results:
             raise errors[0]
@@ -308,7 +310,10 @@ def generate(
     )
     # --- save to cache for reuse
     try:
-        _cache_put(cache_key, best.data, best.provider)
+        _cache_put(cache_key, best.data, best.provider, {
+            "input_quality": prepared.quality_score, "input_exposure": prepared.exposure_score,
+            "hero_reference": hero_index + 1, "angles": len(prepared_list),
+        })
     except Exception:  # noqa: BLE001
         log.warning("failed to write render cache for %s", cache_key)
     return GenerationResult(

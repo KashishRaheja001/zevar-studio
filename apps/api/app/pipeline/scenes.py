@@ -163,7 +163,6 @@ def _bg_marble(w: int, h: int, rng) -> np.ndarray:
     """Light marble: soft grey veins on white."""
     sw, sh = _small(w, h, 900)
     clouds = _fbm(sw, sh, rng, 5)
-    veins = np.exp(-((np.sin(np.pi * (xx / sw * 2.0 + yy / sh * 1.3) if False else 0)) ** 2) * 0) if False else None
     yy, xx = np.mgrid[0:sh, 0:sw].astype(np.float32)
     t = (xx / sw * 2.5 + yy / sh * 1.5) + 0.9 * _fbm(sw, sh, rng, 3)
     veins = np.exp(-(np.sin(np.pi * t) / 0.04) ** 2) * (0.12 + 0.88 * clouds ** 2)

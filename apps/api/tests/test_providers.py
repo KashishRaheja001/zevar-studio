@@ -188,8 +188,8 @@ def test_gemini_multi_angle_request_and_cache_isolation(monkeypatch, tmp_path):
     assert len({k_cutout, k_gemini, k_multi}) == 3
 
     monkeypatch.setattr(engine, "CACHE_DIR", tmp_path)
-    assert engine._cache_put("mockkey", _png(), "mock") is None
+    assert engine._cache_put("mockkey", _png(), "mock", {}) is None
     assert engine._cache_get("mockkey") is None
-    engine._cache_put("gemkey", _png(), "gemini")
+    engine._cache_put("gemkey", _png(), "gemini", {})
     hit = engine._cache_get("gemkey")
     assert hit is not None and hit[1] == "gemini"

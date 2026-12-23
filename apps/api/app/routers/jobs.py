@@ -64,11 +64,11 @@ def _extra_map(session, job_ids: list[str]) -> dict[str, list[str]]:
 
 
 @router.post("/uploads")
-async def upload(file: UploadFile = File(...), user: dict = Depends(current_user)):
+def upload(file: UploadFile = File(...), user: dict = Depends(current_user)):
     if not limiter.allow(f"upload:{user['id']}", 60, 60):
         raise HTTPException(429, "Uploading too quickly. Wait a moment.")
     limit = settings.max_upload_mb * 1024 * 1024
-    data = await file.read(limit + 1)
+    data = file.file.read(limit + 1)
     if len(data) > limit:
         raise HTTPException(413, f"That photo is larger than {settings.max_upload_mb} MB.")
     if not data:
@@ -80,7 +80,7 @@ async def upload(file: UploadFile = File(...), user: dict = Depends(current_user
 
     upload_id = uuid.uuid4().hex
     key = f"uploads/{user['id']}/{credits.now()[:10]}/{upload_id}.jpg"
-    url = storage.upload_bytes(prepared.jpeg_bytes, key)
+    url = storage.upload_bytes(prepared.source_jpeg_bytes, key)
     with session_scope() as session:
         session.add(
             Upload(
@@ -136,10 +136,9 @@ def create_job(body: CreateJob, user: dict = Depends(current_user)):
 
     cost = QUALITY[body.quality]["credits"]
     job_id = uuid.uuid4().hex
-    if not credits.spend(user["id"], cost, "generation", job_id):
-        raise HTTPException(402, f"You need {cost} credit{'s' if cost != 1 else ''} for this photo. Add credits to continue.")
-
     with session_scope() as session:
+        if not credits.spend(user["id"], cost, "generation", job_id, session=session):
+            raise HTTPException(402, f"You need {cost} credit{'s' if cost != 1 else ''} for this photo. Add credits to continue.")
         job = Job(
             id=job_id,
             user_id=user["id"],
