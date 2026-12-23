@@ -136,7 +136,8 @@ A second chat was still finishing this when the handover was written. It:
 - stops photo preparation from changing the metal colour,
 - uses your own background photos when you put them in `assets/backgrounds/<look>/*.jpg`.
 
-It was told to commit and push to `fix/image-pipeline` when its checks finish. **To see whether it did**, look for a
+**That chat will not commit until you tell it to.** Open it and type: `commit and push to the fork`.
+**To see whether this has happened**, look for a
 commit about photo detail or backgrounds on that branch. If there is none:
 
 - on the computer where this was built, commit and push what is in the folder:
