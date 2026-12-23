@@ -31,6 +31,10 @@ def bad(msg: str) -> None:
     print(f"  [FAIL] {msg}")
 
 
+def is_image_model(name: str) -> bool:
+    return "image" in name or "banana" in name  # e.g. gemini-3-pro-image, gemini-nano-banana-3
+
+
 def check_gemini() -> bool:
     print("Gemini")
     if not settings.gemini_api_key:
@@ -58,7 +62,7 @@ def check_gemini() -> bool:
     names = {m["name"].removeprefix("models/") for m in models}
     image_models = sorted(
         n for n in (m["name"].removeprefix("models/") for m in models if "generateContent" in m.get("supportedGenerationMethods", []))
-        if "image" in n
+        if is_image_model(n)
     )
     if image_models:
         print("  image-capable models on this key:")

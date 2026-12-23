@@ -15,10 +15,11 @@ BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 
 
 def build_request(image_jpeg: bytes, prompt: str, aspect_ratio: str, seed: int | None,
-                  extra_images: list[bytes] | None = None) -> dict:
+                  extra_images: list[bytes] | None = None, image_size: str | None = None) -> dict:
     image_config: dict = {"aspectRatio": aspect_ratio}
-    if settings.gemini_image_size:
-        image_config["imageSize"] = settings.gemini_image_size
+    image_size = settings.gemini_image_size if image_size is None else image_size
+    if image_size:
+        image_config["imageSize"] = image_size
     parts: list[dict] = [
         {"text": prompt},
         {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(image_jpeg).decode()}},
@@ -54,17 +55,23 @@ class GeminiProvider(ImageProvider):
     name = "gemini"
     uses_roi_crop = True
 
+    def __init__(self, model: str | None = None, image_size: str | None = None):
+        """Both default to the settings; the model test makes one instance per model."""
+        self._model, self._image_size = model, image_size
+
     def available(self) -> bool:
         return bool(settings.gemini_api_key)
 
     def edit(self, image_jpeg: bytes, prompt: str, aspect_ratio: str, *, seed: int | None = None,
              extra_images: list[bytes] | None = None) -> bytes:
-        url = f"{BASE}/{settings.gemini_image_model}:generateContent"
+        model = self._model or settings.gemini_image_model
+        url = f"{BASE}/{model}:generateContent"
         try:
             resp = httpx.post(
                 url,
                 headers={"x-goog-api-key": settings.gemini_api_key, "Content-Type": "application/json"},
-                json=build_request(image_jpeg, prompt, aspect_ratio, seed, extra_images=extra_images),
+                json=build_request(image_jpeg, prompt, aspect_ratio, seed, extra_images=extra_images,
+                                   image_size=self._image_size),
                 timeout=settings.provider_timeout,
             )
         except httpx.HTTPError as exc:
@@ -78,7 +85,7 @@ class GeminiProvider(ImageProvider):
             raise ProviderError("Gemini rejected the API key. Check GEMINI_API_KEY and that billing is enabled.")
         if resp.status_code == 404:
             raise ProviderError(
-                f"Gemini model '{settings.gemini_image_model}' was not found. Run scripts/check_provider.py to list available image models."
+                f"Gemini model '{model}' was not found. Run scripts/check_provider.py to list available image models."
             )
         if resp.status_code >= 400:
             raise ProviderError(f"Gemini rejected the request (HTTP {resp.status_code}): {resp.text[:300]}")
