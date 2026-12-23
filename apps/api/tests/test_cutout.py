@@ -103,7 +103,7 @@ def test_end_to_end_generate_with_cutout(monkeypatch, fallback_on, tmp_path):
     assert res.provider == "cutout" and res.attempts == 1
     assert res.qa["skipped"] and res.qa["passed"]
     assert res.full_path.exists() and res.thumb_path.exists() and res.original_path.exists()
-    assert abs(res.width / res.height - 3 / 4) < 0.01 and max(res.width, res.height) == 3072
+    assert abs(res.width / res.height - 3 / 4) < 0.01 and max(res.width, res.height) == 4096
 
 
 def test_person_look_without_ai_provider_fails_clearly(monkeypatch, fallback_on, tmp_path):
@@ -132,3 +132,13 @@ def test_api_marks_unavailable_looks_and_blocks_them(client, user, monkeypatch, 
     flags = {s["key"]: s["available"] for s in cfg["styles"]}
     assert flags["white"] is True and flags["bridal"] is False
     assert "white" == cfg["styles"][0]["key"]
+
+
+def test_a_full_size_photo_is_judged_like_a_small_one():
+    """The outline check counts pixels: a cut a few pixels wide of the edge on a 12 megapixel photo is still a good cut."""
+    photo = Image.new("RGB", (3000, 4000), (236, 238, 242))
+    ImageDraw.Draw(photo).ellipse((900, 1400, 2100, 2600), fill=(120, 90, 30))
+    mask = Image.new("L", (3000, 4000), 0)
+    ImageDraw.Draw(mask).ellipse((895, 1395, 2105, 2605), fill=255)     # 5 px outside: under 3 px at 2048
+    alpha = np.asarray(mask, np.float32) / 255.0
+    assert matte.edge_agreement(np.asarray(photo), alpha) >= 0.95

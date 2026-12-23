@@ -16,11 +16,15 @@ from ...config import settings
 from .. import matte, scenes
 from .base import ImageProvider, ProviderError
 
+SIZES = {"1K": 1024, "2K": 2048, "4K": 4096}
+
 
 class CutoutProvider(ImageProvider):
     name = "cutout"
     deterministic = True
     checks_itself = True
+    uses_full_detail = True
+    takes_image_size = True  # composed at the size the quality tier delivers
 
     def available(self) -> bool:
         """Ready when the matting model is installed (python scripts/get_cutout_model.py), or the weaker fallback is allowed."""
@@ -34,7 +38,8 @@ class CutoutProvider(ImageProvider):
         raise ProviderError("The cut-out renderer needs a look; it cannot work from a prompt alone.")
 
     def render(self, image_jpeg: bytes, prompt: str, aspect_ratio: str, *, style: str, jewellery_type: str,
-               seed: int | None = None, extra_images: list[bytes] | None = None) -> bytes:
+               seed: int | None = None, extra_images: list[bytes] | None = None,
+               image_size: str | None = None) -> bytes:
         if not self.supports(style):
             raise ProviderError(f"The '{style}' look needs the AI renderer.")
         fmt = next((f for f in FORMAT_BY_KEY.values() if f["ratio"] == aspect_ratio), None)
@@ -44,7 +49,8 @@ class CutoutProvider(ImageProvider):
             rgb = np.asarray(img)
             clean, alpha, backend = matte.extract(rgb, settings.cutout_model_path, settings.cutout_allow_fallback,
                                                   jewellery_type=jewellery_type)
-            scene = scenes.compose(clean, alpha, style, rw, rh, jewellery_type=jewellery_type)
+            scene = scenes.compose(clean, alpha, style, rw, rh, jewellery_type=jewellery_type,
+                                   long_side=SIZES.get(image_size, scenes.CANVAS_LONG))
         except matte.MatteError as exc:
             raise ProviderError(str(exc), retryable=False) from exc
         except Exception as exc:  # noqa: BLE001

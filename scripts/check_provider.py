@@ -31,6 +31,10 @@ def bad(msg: str) -> None:
     print(f"  [FAIL] {msg}")
 
 
+def is_image_model(name: str) -> bool:
+    return "image" in name or "banana" in name  # e.g. gemini-3-pro-image, gemini-nano-banana-3
+
+
 def check_gemini() -> bool:
     print("Gemini")
     if not settings.gemini_api_key:
@@ -58,7 +62,7 @@ def check_gemini() -> bool:
     names = {m["name"].removeprefix("models/") for m in models}
     image_models = sorted(
         n for n in (m["name"].removeprefix("models/") for m in models if "generateContent" in m.get("supportedGenerationMethods", []))
-        if "image" in n
+        if is_image_model(n)
     )
     if image_models:
         print("  image-capable models on this key:")
@@ -77,7 +81,8 @@ def check_gemini() -> bool:
     if settings.gemini_qa_model in names:
         ok(f"GEMINI_QA_MODEL '{settings.gemini_qa_model}' exists (match check)")
     else:
-        bad(f"GEMINI_QA_MODEL '{settings.gemini_qa_model}' was not found; the match check will be skipped.")
+        bad(f"GEMINI_QA_MODEL '{settings.gemini_qa_model}' was not found. No AI picture can pass without the match check, so fix this first.")
+        good = False
     return good
 
 
@@ -101,10 +106,10 @@ def test_render() -> bool:
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=92)
     jpeg = buf.getvalue()
-    prompt = build_prompt("necklace", "studio", "square", palette_names=["antique gold", "ruby red"])
+    prompt = build_prompt("necklace", "studio", "square")
     t0 = time.time()
     try:
-        data, name = engine._render_once(prompt, jpeg, "1:1", "studio", "necklace")
+        data, name = engine.render_test(jpeg, prompt, "1:1", "studio", "necklace")
     except engine.PipelineError as exc:
         bad(f"render failed: {exc.__cause__ or exc}")
         return False

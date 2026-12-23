@@ -108,8 +108,10 @@ def update_me(body: ProfileBody, user: dict = Depends(current_user)):
                 raise HTTPException(403, "Enter your current password to change your email.")
             if session.scalar(select(User.id).where(User.email == email, User.id != user["id"])) is not None:
                 raise HTTPException(409, "Another account already uses this email.")
+            # Nothing proves the person owns the new address, so it must never be a way to become an admin.
+            if email in settings.admin_emails and not user["is_admin"]:
+                raise HTTPException(403, "That email address cannot be used.")
             row.email = email
-            row.is_admin = 1 if email in settings.admin_emails or user["is_admin"] else 0
         session.flush()
         return public_user(model_to_dict(row))  # type: ignore[arg-type]
 
@@ -183,7 +185,13 @@ def reset_password(body: ResetBody, request: Request):
         r = session.get(PasswordReset, digest)
         if r is None or r.used_at or r.expires_at < accounts._iso(datetime.now(timezone.utc)):
             raise bad
-        r.used_at = accounts.now()
+        claimed = session.execute(
+            update(PasswordReset)
+            .where(PasswordReset.token_hash == digest, PasswordReset.used_at.is_(None))
+            .values(used_at=accounts.now())
+        )
+        if claimed.rowcount != 1:  # two requests raced for the same link
+            raise bad
         session.execute(
             update(User)
             .where(User.id == r.user_id)

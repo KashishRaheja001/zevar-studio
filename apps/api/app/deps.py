@@ -19,16 +19,20 @@ def client_ip(request: Request) -> str:
             return cf_ip.strip()
         fwd = request.headers.get("x-forwarded-for")
         if fwd:
-            return fwd.split(",")[0].strip()
+            # The last entry is the one our own proxy appended; earlier ones are whatever the client sent.
+            return fwd.split(",")[-1].strip()
     return peer or "unknown"
 
 
 def safe_origin(request: Request) -> str:
-    """Only accept Origin if it matches configured CORS_ORIGINS; otherwise use the request's own base URL."""
+    """Origin if it is configured in CORS_ORIGINS. The request's base URL comes from the Host header, which a caller
+    controls, so it is only used in dev; in production fall back to the first configured origin (or nothing)."""
     origin = (request.headers.get("origin") or "").rstrip("/")
     if origin and settings.is_allowed_origin(origin):
         return origin
-    return str(request.base_url).rstrip("/")
+    if settings.is_dev:
+        return str(request.base_url).rstrip("/")
+    return next(iter(settings.cors_exact_origins), "")
 
 
 def current_user(creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> dict:

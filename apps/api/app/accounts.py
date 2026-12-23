@@ -1,6 +1,7 @@
 """Account housekeeping shared by the customer API and the admin API: reset links, deleting a person's data."""
 from __future__ import annotations
 
+import logging
 import re
 import shutil
 from datetime import datetime, timedelta, timezone
@@ -10,9 +11,11 @@ from sqlalchemy import delete, select, update
 
 from . import credits, mailer, storage
 from .config import settings
-from .db import Job, Ledger, Order, PasswordReset, RefundTicket, Upload, User, session_scope
+from .db import Job, Ledger, Order, PasswordReset, RefundTicket, Upload, User, model_to_dict, session_scope
 from .security import new_secret_token
 from .storage.r2 import _use_r2
+
+log = logging.getLogger("accounts")
 
 RESET_MINUTES = 60
 _ID = re.compile(r"^[0-9a-f]{32}$")
@@ -43,6 +46,8 @@ def make_reset_link(user_id: str, origin: str = "") -> str:
             )
         )
     base = settings.public_url or origin.rstrip("/")
+    if not base:
+        log.error("password links have no website address: set PUBLIC_URL")
     return f"{base}{settings.reset_path}?token={raw}"
 
 
@@ -90,13 +95,16 @@ def delete_user(user_id: str) -> None:
         raise ValueError("bad user id")
     with session_scope() as session:
         paths = list(session.scalars(select(Upload.path).where(Upload.user_id == user_id)).all())
+        jobs = [model_to_dict(j) for j in session.scalars(select(Job).where(Job.user_id == user_id)).all()]
+    for job in jobs:
+        delete_job_files(job)
     for p in paths:
         try:
             storage.delete_key(p)
         except Exception:
             pass
     if not _use_r2():
-        for d in (settings.generated_dir / user_id, settings.uploads_dir / user_id):
+        for d in (settings.generated_dir / user_id, settings.uploads_dir / user_id, settings.data_dir / "outputs" / user_id):
             _remove_tree(d, settings.data_dir)
     with session_scope() as session:
         for model in (RefundTicket, Job, Upload, Ledger, Order, PasswordReset):

@@ -80,14 +80,16 @@ class Settings:
         # "auto" prefers Gemini (multi-angle capable) and then fal.ai.
         self.reconstruction_provider = _env("RECONSTRUCTION_PROVIDER", "auto").lower()
         self.gemini_api_key = _env("GEMINI_API_KEY")
-        self.gemini_image_model = _env("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image")
+        self.gemini_image_model = _env("GEMINI_IMAGE_MODEL", "gemini-nano-banana-3")
         self.gemini_qa_model = _env("GEMINI_QA_MODEL", "gemini-3.5-flash-lite")
-        # Optional output size hint for Gemini image models that support it: 1K | 2K | 4K (empty = model default)
+        # Forces one output size for every job: 1K | 2K | 4K. Empty = the quality tier decides (standard 2K, premium 4K).
         self.gemini_image_size = _env("GEMINI_IMAGE_SIZE")
         self.fal_key = _env("FAL_KEY")
         self.fal_model = _env("FAL_MODEL", "fal-ai/flux-pro/kontext")
         # Optional ONNX matting model for the cut-out renderer (better edges). See scripts/get_cutout_model.py
         self.cutout_model_path = Path(_env("CUTOUT_MODEL_PATH", str(ROOT / "models" / "isnet-general-use.onnx"))).resolve()
+        # Approved photo backgrounds for the cut-out looks: <dir>/<look>/*.jpg. A look without any is drawn in code.
+        self.backgrounds_dir = Path(_env("BACKGROUNDS_DIR", str(ROOT / "assets" / "backgrounds"))).resolve()
         # The model-free fallback only works on plain backgrounds and misses white metal on white. Off unless you ask for it.
         self.cutout_allow_fallback = _env_bool("CUTOUT_ALLOW_FALLBACK", False)
         self.qa_enabled = _env_bool("QA_ENABLED", True)
@@ -95,8 +97,8 @@ class Settings:
         self.max_attempts = _env_int("MAX_ATTEMPTS", 2)
         self.provider_timeout = _env_int("PROVIDER_TIMEOUT", 180)
         self.workers = _env_int("WORKERS", 3)
-        self.max_upload_mb = _env_int("MAX_UPLOAD_MB", 15)
-        self.max_image_pixels = _env_int("MAX_IMAGE_PIXELS", 25_000_000)
+        self.max_upload_mb = _env_int("MAX_UPLOAD_MB", 30)
+        self.max_image_pixels = _env_int("MAX_IMAGE_PIXELS", 65_000_000)
         self.trusted_proxies = {
             p.strip() for p in _env("TRUSTED_PROXIES", "127.0.0.1,::1").split(",") if p.strip()
         }

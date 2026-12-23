@@ -1,5 +1,7 @@
 
 *.pyc
+*.egg-info/
+.venv/
 .env
 .pytest_cache/
 __pycache__/
@@ -23,3 +25,5 @@ web-next/.open-next/
 web-next/.wrangler/
 *.log
 .DS_Store
+samples/
+.superpowers/

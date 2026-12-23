@@ -41,7 +41,8 @@ def status() -> dict:
     return {
         "primary": settings.provider,
         "fallback": settings.provider_fallback,
-        "chain": [p.name for p in provider_chain()],
+        "hybrid": hybrid_active(),
+        "chain": [p.name for p in (reconstruction_chain() if hybrid_active() else provider_chain())],
         "reconstruction_provider": settings.reconstruction_provider,
         "reconstruction_chain": [p.name for p in reconstruction_chain()],
         "configured": {name: p.available() for name, p in _REGISTRY.items()},
@@ -53,6 +54,11 @@ def status() -> dict:
 
 
 def _warning() -> str | None:
+    if hybrid_active():
+        if _REGISTRY["cutout"].available():
+            return None
+        return ("AI draws every look, but the cut-out is not installed, so pictures that fail the match check are refunded "
+                "and Exact piece is hidden. Run: python scripts/get_cutout_model.py")
     primary = _REGISTRY.get(settings.provider)
     if primary is None:
         return f"PROVIDER='{settings.provider}' is not recognised. Use cutout, gemini, fal or mock."
@@ -73,8 +79,26 @@ def _warning() -> str | None:
 
 
 def supports_style(style_key: str) -> bool:
-    """True when at least one provider in the chain can make this look."""
-    return any(p.supports(style_key) for p in provider_chain())
+    """True when at least one provider in the chain (or the hybrid AI) can make this look."""
+    chain = provider_chain() + (reconstruction_chain() if hybrid_active() else [])
+    return any(p.supports(style_key) for p in chain)
+
+
+def hybrid_active() -> bool:
+    """AI draws first only when there is an AI renderer and the match check can run."""
+    return bool(settings.gemini_api_key and settings.qa_enabled and reconstruction_chain())
+
+
+def ai_services() -> list[str]:
+    """Outside AI services that receive customer photos with the current settings, for the privacy line."""
+    labels = {"gemini": "Google's AI", "fal": "fal.ai"}
+    chain = reconstruction_chain() if hybrid_active() else provider_chain()
+    return [labels[p.name] for p in chain if p.name in labels]
+
+
+def exact_available(style_key: str) -> bool:
+    cutout = _REGISTRY["cutout"]
+    return cutout.available() and cutout.supports(style_key)
 
 
 def provider_chain() -> list[ImageProvider]:

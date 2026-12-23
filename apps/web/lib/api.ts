@@ -84,7 +84,7 @@ export const api = {
   deleteMe: (password: string) => request<{ ok: boolean }>("/api/users/me", { method: "DELETE", body: { password } }),
 
   upload: (file: File, signal?: AbortSignal) => { const f = new FormData(); f.append("file", file); return request<UploadResult>("/api/uploads", { method: "POST", form: f, signal }); },
-  createJob: (b: { upload_id: string; extra_upload_ids?: string[]; jewellery_type: string; style: string; output_format: string; quality: string; notes: string | null }) =>
+  createJob: (b: { upload_id: string; extra_upload_ids?: string[]; jewellery_type: string; style: string; output_format: string; quality: string; exact_piece?: boolean; notes: string | null }) =>
     request<Job>("/api/jobs", { method: "POST", body: b }),
   jobs: (limit = 24, offset = 0) => request<{ jobs: Job[]; total: number }>(`/api/jobs?${qs({ limit, offset })}`),
   job: (id: string) => request<Job>(`/api/jobs/${id}`),
