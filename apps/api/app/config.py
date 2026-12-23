@@ -75,6 +75,10 @@ class Settings:
         self.provider_fallback = [
             p.strip().lower() for p in _env("PROVIDER_FALLBACK").split(",") if p.strip()
         ]
+        # Used only when a source photo contains a stand, tag, hand or other
+        # obstruction that a pixel-preserving cut-out cannot remove.
+        # "auto" prefers Gemini (multi-angle capable) and then fal.ai.
+        self.reconstruction_provider = _env("RECONSTRUCTION_PROVIDER", "auto").lower()
         self.gemini_api_key = _env("GEMINI_API_KEY")
         self.gemini_image_model = _env("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image")
         self.gemini_qa_model = _env("GEMINI_QA_MODEL", "gemini-3.5-flash-lite")

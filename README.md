@@ -43,6 +43,8 @@ A jewellery photoshoot SaaS: upload 1–3 phone photos of a piece, pick a studio
 - **`PROVIDER=fal`** — fal.ai Flux Kontext (`FAL_KEY`).
 - **`PROVIDER=mock`** — Offline preview stand-in (no API keys required).
 
+For the production quality path, provider split and acceptance targets, see [IMAGE-QUALITY.md](docs/IMAGE-QUALITY.md).
+
 Test providers on your own photos:
 ```powershell
 python scripts/try_provider.py angle1.jpg --extra angle2.jpg --type ring --style white --providers gemini

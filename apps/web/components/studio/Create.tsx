@@ -362,6 +362,12 @@ function Wizard() {
                       {f.status === "ready" ? "Uploaded" : f.status === "error" ? "Upload failed" : "Uploading..."}
                     </span>
                     <h2 className="font-title text-title-md text-light-on-surface break-all">{f.file.name}</h2>
+                    {f.status === "ready" && typeof f.qualityScore === "number" && (
+                      <p className="font-body text-body-sm text-light-on-surface-variant">
+                        Capture readiness: <span className="font-label text-light-on-surface">{f.qualityScore}/100</span>
+                        {f.qualityScore >= 65 ? " · good detail reference" : " · adding a sharper angle will improve fidelity"}
+                      </p>
+                    )}
                     {f.error && <p className="font-body text-body-sm text-light-error">{f.error}</p>}
                     {f.warnings && f.warnings.length > 0 && (
                       <p className="font-body text-body-sm text-light-warning">{f.warnings.join(" ")}</p>

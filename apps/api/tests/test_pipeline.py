@@ -46,6 +46,26 @@ def test_preprocess_resizes_large_images_and_names_colours():
     prepared = preprocess.prepare(_jpeg((3000, 4000), (181, 143, 62)))
     assert max(prepared.width, prepared.height) == 2048
     assert "antique gold" in prepared.palette_names
+    assert 0 <= prepared.quality_score <= 100
+    assert 0 <= prepared.exposure_score <= 100
+
+
+def test_preprocess_scores_sharp_reference_above_blurry_one():
+    from PIL import ImageDraw, ImageFilter
+
+    img = Image.new("RGB", (900, 1100), (236, 238, 242))
+    d = ImageDraw.Draw(img)
+    d.ellipse((220, 330, 680, 790), outline=(196, 150, 40), width=70)
+    d.ellipse((400, 250, 500, 350), fill=(170, 20, 60))
+    sharp = io.BytesIO()
+    img.save(sharp, format="JPEG", quality=92)
+    blurry = io.BytesIO()
+    img.filter(ImageFilter.GaussianBlur(6)).save(blurry, format="JPEG", quality=92)
+
+    best = preprocess.prepare(sharp.getvalue())
+    weak = preprocess.prepare(blurry.getvalue())
+    assert best.quality_score > weak.quality_score
+    assert any("soft" in warning for warning in weak.warnings)
 
 
 def test_preprocess_rejects_small_and_garbage():
