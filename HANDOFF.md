@@ -6,8 +6,9 @@ Read this first. It says where the code is, how to run it, what was changed, and
 
 - Branch `fix/image-pipeline` on the fork: <https://github.com/sachin-3110/zevar-studio/tree/fix/image-pipeline>
 - The original repository (KashishRaheja001/zevar-studio) was **not** changed: this account cannot write to it.
-- To offer the work to the original, open this page and click "Create pull request":
-  <https://github.com/KashishRaheja001/zevar-studio/compare/main...sachin-3110:zevar-studio:fix/image-pipeline>
+- **Pull request to the original:** <https://github.com/KashishRaheja001/zevar-studio/pull/2> (open; only Kashish can merge it).
+- Its Vercel check says "Authorization required to deploy": Kashish has to approve deploying a fork. It is not a code failure.
+- Merging may deploy the live site automatically. Read section 7 first.
 
 ## 2. Run it on your computer
 
