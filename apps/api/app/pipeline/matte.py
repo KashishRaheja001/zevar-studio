@@ -159,14 +159,17 @@ def _decontaminate(rgb: np.ndarray, alpha: np.ndarray) -> np.ndarray:
     a = alpha.astype(np.float32)
     k = max(5, int(max(a.shape) * 0.005) | 1)
     inner = (a > 0.94).astype(np.float32)
-    num = cv2.blur(rgb.astype(np.float32) * inner[..., None], (k, k))
-    den = cv2.blur(inner, (k, k))[..., None]
-    fg = num / np.maximum(den, 1e-4)
-    band = ((a > 0.02) & (a < 0.95))[..., None] & (den > 0.03)
-    return np.where(band, fg, rgb.astype(np.float32)).clip(0, 255).astype(np.uint8)
+    den = cv2.blur(inner, (k, k))
+    band = (a > 0.02) & (a < 0.95) & (den > 0.03)
+    out = rgb.copy()
+    for c in range(3):   # one channel at a time: all three as floating point take over a gigabyte on a large photo
+        num = cv2.blur(rgb[..., c].astype(np.float32) * inner, (k, k))
+        out[..., c][band] = np.clip(num[band] / np.maximum(den[band], 1e-4), 0, 255).astype(np.uint8)
+    return out
 
 
 EDGE_AGREEMENT_MIN = 0.90
+EDGE_CHECK_SIDE = 2048   # the outline check counts pixels, and its thresholds were measured at this size or below
 
 # Per-jewellery-type matte tuning: delicate chains & filigree use a lower floor so shiny links aren't erased.
 MATTE_CONFIG: dict[str, dict] = {
@@ -253,6 +256,11 @@ def edge_agreement(rgb: np.ndarray, alpha: np.ndarray) -> float:
     A trustworthy cut follows visible edges (metal against background). A confused one cuts through smooth areas such as a
     bust, a face or soft-focus backdrop. Measured on 40 marketplace photos: good cuts score 0.96-1.00, confused ones 0.66-0.83.
     """
+    scale = EDGE_CHECK_SIDE / max(rgb.shape[:2])
+    if scale < 1:
+        size = (round(rgb.shape[1] * scale), round(rgb.shape[0] * scale))
+        rgb = cv2.resize(rgb, size, interpolation=cv2.INTER_AREA)
+        alpha = cv2.resize(alpha, size, interpolation=cv2.INTER_AREA)
     gray = cv2.GaussianBlur(cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32), (0, 0), 1.0)
     mag = np.hypot(cv2.Sobel(gray, cv2.CV_32F, 1, 0), cv2.Sobel(gray, cv2.CV_32F, 0, 1)) / 4.0
     outline = cv2.morphologyEx((alpha > 0.5).astype(np.uint8), cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 0

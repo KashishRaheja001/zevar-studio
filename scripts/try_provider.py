@@ -38,7 +38,6 @@ def main() -> int:
     print(f"input: {prepared.width}x{prepared.height}  sharpness={prepared.blur_score}  colours={prepared.palette_names}  angles={1 + len(extras_prepared)}")
     prompt = build_prompt(
         args.type, args.style, args.format,
-        palette_names=prepared.palette_names,
         num_references=1 + len(extras_prepared),
     )
     if args.show_prompt:
@@ -53,6 +52,8 @@ def main() -> int:
             continue
         t0 = time.time()
         ref_main = prepared.ai_jpeg_bytes if provider.uses_roi_crop else prepared.jpeg_bytes
+        if provider.uses_full_detail:
+            ref_main = prepared.cutout_jpeg_bytes
         ref_extra = [e.ai_jpeg_bytes if provider.uses_roi_crop else e.jpeg_bytes for e in extras_prepared] or None
         try:
             data = provider.render(

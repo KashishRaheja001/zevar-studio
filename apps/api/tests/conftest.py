@@ -6,6 +6,7 @@ from pathlib import Path
 # Configure an isolated local SQLite/media data dir BEFORE the app (and its settings singleton) is imported.
 _tmp = tempfile.mkdtemp(prefix="gehnaclone-test-")
 os.environ["DATA_DIR"] = _tmp
+os.environ["BACKGROUNDS_DIR"] = os.path.join(_tmp, "backgrounds")  # tests must not depend on approved photos
 for _k in (
     "DATABASE_URL",
     "SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY",
@@ -37,6 +38,14 @@ def client():
 
     with TestClient(app) as c:
         yield c
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _tables():
+    """Prompts read the database, so any test file must be able to run on its own."""
+    from app.db import init_db
+
+    init_db()
 
 
 @pytest.fixture(autouse=True)

@@ -4,7 +4,7 @@ The generation prompt is assembled from layers so quality can be tuned without c
 
 1. ROLE            - who the model is pretending to be
 2. FIDELITY        - the non-negotiables that keep the *real* piece intact (the part that matters most)
-3. PIECE DETAILS   - what to preserve for this jewellery type + measured dominant colours
+3. PIECE DETAILS   - what to preserve for this jewellery type
 4. SCENE           - the look. Defaults come from catalog.STYLES, admins can override per (type, style) in the DB
 5. COMPOSITION     - output format framing
 6. NEGATIVES       - things that must not appear
@@ -42,6 +42,25 @@ MULTI_ANGLE_NOTE = (
     "Combine the structural details visible across all photos (top crown, stone shapes and counts, side gallery, band "
     "profile and metal finish) into one coherent, consistent 3D representation of this exact piece."
 )
+
+# One photo shows one side of the piece. Turning it makes the model invent the sides it cannot see.
+SINGLE_ANGLE_NOTE = (
+    "VIEWING ANGLE: Only one photo is given, so show the piece from the same viewing angle and in the same arrangement as "
+    "in that photo. Do not rotate it or show a side that is not visible there."
+)
+
+WORN_SINGLE_ANGLE_NOTE = (
+    "VIEWING ANGLE: Only one photo is given. Let the piece sit naturally on the body, but show the side seen in that photo and "
+    "do not reveal or invent a side that is not visible there."
+)
+
+FRAMING = (
+    "FRAMING: A close-up. Show only {frame}, so the piece is large in the picture and every stone can be counted. The full "
+    "figure is not in the picture and the setting is only a soft blurred background. The model wears no jewellery other "
+    "than the reference piece."
+)
+
+PRODUCT_CAMERA = "100mm macro lens at a small aperture, the whole piece in sharp focus from edge to edge"
 
 NEGATIVES = (
     "Avoid: distorted or melted metal, extra or missing stones, changed stone colours, warped chains, plastic-looking "
@@ -113,7 +132,6 @@ def build_prompt(
     jewellery_type: str,
     style_key: str,
     format_key: str,
-    palette_names: list[str] | None = None,
     notes: str | None = None,
     retry_issues: list[str] | None = None,
     attempt: int = 0,
@@ -126,6 +144,8 @@ def build_prompt(
     scene = get_scene(jewellery_type, style_key)
     if st["needs_model"]:
         placement = jt["placement"]
+    elif num_references == 1:
+        placement = "presented alone, no person, arranged exactly as it is in the reference photo"
     elif st["flat"]:
         placement = jt["flat"]
     else:
@@ -134,18 +154,24 @@ def build_prompt(
     parts = [ROLE, FIDELITY]
     if num_references > 1:
         parts.append(MULTI_ANGLE_NOTE.format(count=num_references))
+    else:
+        parts.append(WORN_SINGLE_ANGLE_NOTE if st["needs_model"] else SINGLE_ANGLE_NOTE)
 
     detail = f"Jewellery type: {jt['label']}. Pay special attention to {jt['keep']}."
-    if palette_names:
-        detail += (
-            " Dominant tones measured from the real piece: " + ", ".join(palette_names)
-            + ". Keep these colours accurate in the final image."
-        )
+    # No colour words: names measured from pixels were often wrong and overrode what the photo shows.
+    detail += (
+        " Copy the colour of every metal and stone exactly as it appears in the reference "
+        + ("photos." if num_references > 1 else "photo.")
+    )
     parts.append(detail)
 
     parts.append("SCENE: " + scene)
     parts.append(f"PLACEMENT: The piece is {placement}.")
-    parts.append(f"CAMERA: {jt['camera']}.")
+    # A full-length scene leaves a ring a few pixels wide, so model looks say how close to crop. Close-up already does.
+    if st["needs_model"] and not st.get("camera"):
+        parts.append(FRAMING.format(frame=jt["frame"]))
+    camera = st.get("camera") or (jt["camera"] if st["needs_model"] else PRODUCT_CAMERA)
+    parts.append(f"CAMERA: {camera}.")
     # Some image models ignore the API-level aspect ratio, so it is also stated in the prompt.
     parts.append("COMPOSITION: " + fmt["compose"] + f" The final image must have a {fmt['ratio']} aspect ratio.")
     if notes:

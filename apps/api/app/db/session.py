@@ -4,8 +4,9 @@ from __future__ import annotations
 from contextlib import contextmanager
 from typing import Any, Iterator
 
-from sqlalchemy import Engine, create_engine, event
+from sqlalchemy import Engine, create_engine, event, inspect, text
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.schema import CreateColumn
 
 from ..config import settings
 from .models import Base
@@ -74,10 +75,33 @@ def model_to_dict(obj: Any | None) -> dict[str, Any] | None:
     return {col.name: getattr(obj, col.name) for col in obj.__table__.columns}
 
 
+def add_missing_columns(eng: Engine) -> None:
+    """Bring a SQLite file made by an older version up to date: create_all only adds whole tables.
+
+    Files managed by Alembic are left to `alembic upgrade head`.
+    """
+    found = inspect(eng)
+    tables = set(found.get_table_names())
+    if "alembic_version" in tables:
+        return
+    for table in Base.metadata.sorted_tables:
+        if table.name not in tables:
+            continue
+        have = {c["name"] for c in found.get_columns(table.name)}
+        with eng.begin() as conn:
+            for column in table.columns:
+                if column.name not in have:
+                    spec = str(CreateColumn(column).compile(dialect=eng.dialect)).strip()
+                    conn.execute(text(f'ALTER TABLE "{table.name}" ADD COLUMN {spec}'))
+        for index in table.indexes:
+            index.create(eng, checkfirst=True)
+
+
 def init_db() -> None:
     """Create schema on SQLite dev/tests and seed default packs. Prod Postgres uses `alembic upgrade head`."""
     if is_sqlite():
         Base.metadata.create_all(bind=engine)
+        add_missing_columns(engine)
     from .. import site
 
     site.seed_packs()

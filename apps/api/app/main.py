@@ -88,7 +88,10 @@ def site_config_js():
 
 
 if not settings.r2_endpoint:
-    app.mount("/media", StaticFiles(directory=str(settings.data_dir)), name="media")
+    # Only the photo folders are public. The data folder itself also holds the database and the signing secret.
+    for _folder in ("uploads", "outputs", "generated"):
+        (settings.data_dir / _folder).mkdir(parents=True, exist_ok=True)
+        app.mount(f"/media/{_folder}", StaticFiles(directory=str(settings.data_dir / _folder)), name=f"media-{_folder}")
 
 
 @app.get("/", include_in_schema=False)

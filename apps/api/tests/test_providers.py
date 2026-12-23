@@ -164,6 +164,7 @@ def test_provider_status_warnings(monkeypatch):
     monkeypatch.setattr(settings, "provider", "gemini")
     monkeypatch.setattr(settings, "gemini_api_key", "k")
     monkeypatch.setattr(settings, "qa_enabled", True)
+    monkeypatch.setattr(settings, "cutout_allow_fallback", True)  # otherwise it warns that the cut-out is missing
     assert providers.status()["warning"] is None
 
 
@@ -188,8 +189,46 @@ def test_gemini_multi_angle_request_and_cache_isolation(monkeypatch, tmp_path):
     assert len({k_cutout, k_gemini, k_multi}) == 3
 
     monkeypatch.setattr(engine, "CACHE_DIR", tmp_path)
-    assert engine._cache_put("mockkey", _png(), "mock") is None
+    assert engine._cache_put("mockkey", _png(), "mock", {}) is None
     assert engine._cache_get("mockkey") is None
-    engine._cache_put("gemkey", _png(), "gemini")
+    engine._cache_put("gemkey", _png(), "gemini", {})
     hit = engine._cache_get("gemkey")
     assert hit is not None and hit[1] == "gemini"
+
+
+def test_gemini_timeout_is_not_repeated(monkeypatch):
+    """A hung call already took minutes and may still be billed."""
+    def hang(*a, **k):
+        raise httpx.ReadTimeout("slow")
+
+    monkeypatch.setattr(settings, "gemini_api_key", "k")
+    monkeypatch.setattr(httpx, "post", hang)
+    with pytest.raises(ProviderError) as exc:
+        gemini_mod.GeminiProvider().edit(_png(), "p", "1:1")
+    assert not exc.value.retryable
+
+
+def test_gemini_model_and_size_can_be_set_per_instance(monkeypatch):
+    seen = {}
+
+    class Reply:
+        status_code = 200
+
+        def json(self):
+            return {"candidates": [{"content": {"parts": [{"inlineData": {"data": base64.b64encode(b"ok").decode()}}]}}]}
+
+    monkeypatch.setattr(httpx, "post", lambda url, **k: seen.update(url=url, body=k["json"]) or Reply())
+    gemini_mod.GeminiProvider("gemini-nano-banana-3", "2K").edit(_png(), "p", "3:4")
+    assert "/gemini-nano-banana-3:generateContent" in seen["url"]
+    assert seen["body"]["generationConfig"]["imageConfig"] == {"aspectRatio": "3:4", "imageSize": "2K"}
+
+
+def test_key_checker_lists_models_without_image_in_the_name():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+    import check_provider
+
+    assert check_provider.is_image_model("gemini-nano-banana-3") and check_provider.is_image_model("gemini-3-pro-image")
+    assert not check_provider.is_image_model("gemini-3.5-flash-lite")

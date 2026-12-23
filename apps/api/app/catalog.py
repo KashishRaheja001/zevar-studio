@@ -1,6 +1,6 @@
 """Static product catalogue: jewellery types, looks (styles), output formats, quality tiers, credit packs.
 
-`placement`, `camera` and `keep` feed the prompt builder. `needs_model` / `flat` on styles decide
+`placement`, `frame`, `camera` and `keep` feed the prompt builder. `needs_model` / `flat` on styles decide
 whether the scene features a person or only the piece.
 """
 from __future__ import annotations
@@ -10,6 +10,7 @@ JEWELLERY_TYPES: list[dict] = [
         "key": "necklace_set", "label": "Necklace set", "sub": "Necklace with matching earrings", "hindi": "हार सेट",
         "placement": "worn by the model, the necklace resting naturally on the collarbone with the matching earrings visible",
         "flat": "the necklace laid in a natural curve with the matching earrings placed beside it",
+        "frame": "the head, neck and upper chest",
         "camera": "waist-up portrait, 85mm lens, shallow depth of field, the necklace sharp from centre pendant to clasp",
         "keep": "every pendant, drop, link and clasp of the necklace and the exact shape and size of both earrings",
     },
@@ -17,6 +18,7 @@ JEWELLERY_TYPES: list[dict] = [
         "key": "necklace", "label": "Necklace", "sub": "Long or short, on its own", "hindi": "हार",
         "placement": "worn by the model, draped naturally on the neckline",
         "flat": "laid in a graceful curve showing the full length of the chain and the centre piece",
+        "frame": "the neck and upper chest",
         "camera": "chest-up portrait, 85mm lens, shallow depth of field, focus locked on the centre motif",
         "keep": "the full length, the number of strands, every motif, bead and drop",
     },
@@ -24,6 +26,7 @@ JEWELLERY_TYPES: list[dict] = [
         "key": "earrings", "label": "Earrings", "sub": "A pair or a single piece", "hindi": "झुमके / बाली",
         "placement": "worn by the model, ear turned toward the camera, hair swept back so the earrings are fully visible",
         "flat": "the pair arranged symmetrically, front-facing",
+        "frame": "one ear, the jaw and the neck",
         "camera": "tight head-and-shoulder profile, 100mm macro-portrait lens, earring in razor focus",
         "keep": "the shape, size, drop length, every stone and every hanging element of the earrings",
     },
@@ -31,6 +34,7 @@ JEWELLERY_TYPES: list[dict] = [
         "key": "ring", "label": "Ring", "sub": "Finger jewellery", "hindi": "अंगूठी",
         "placement": "worn on a elegant, well-manicured hand, finger relaxed",
         "flat": "the ring standing upright on its band so the top face is visible",
+        "frame": "the hand",
         "camera": "100mm macro lens, the ring top and stone facets in razor focus",
         "keep": "the setting, the number, cut, colour and arrangement of stones, and the band profile",
     },
@@ -38,6 +42,7 @@ JEWELLERY_TYPES: list[dict] = [
         "key": "bangles", "label": "Bangles", "sub": "A stack or a single bangle", "hindi": "चूड़ियाँ / कंगन",
         "placement": "worn on a graceful wrist and forearm, hand softly posed",
         "flat": "the bangles stacked neatly, slightly fanned so each one is readable",
+        "frame": "the wrist and hand",
         "camera": "85mm lens, three-quarter view of wrist, the bangle pattern in sharp focus",
         "keep": "the exact count of bangles, their widths, patterns, stones and finish",
     },
@@ -45,6 +50,7 @@ JEWELLERY_TYPES: list[dict] = [
         "key": "bracelet", "label": "Bracelet", "sub": "Wrist jewellery", "hindi": "ब्रेसलेट",
         "placement": "worn on a graceful wrist, hand softly posed",
         "flat": "the bracelet laid open in a loose curve with the clasp visible",
+        "frame": "the wrist and hand",
         "camera": "85mm lens, three-quarter view of the wrist, clasp and links in sharp focus",
         "keep": "every link, charm, stone and the clasp design",
     },
@@ -52,6 +58,7 @@ JEWELLERY_TYPES: list[dict] = [
         "key": "pendant", "label": "Pendant", "sub": "Chain with a charm or locket", "hindi": "पेंडेंट",
         "placement": "worn by the model, hanging at the centre of the collarbone",
         "flat": "the pendant lying flat with its chain looped around it",
+        "frame": "the neck and collarbone",
         "camera": "100mm macro-portrait lens, the pendant face in razor focus, shallow depth of field",
         "keep": "the pendant's exact shape, surface detail, stones and the bail and chain",
     },
@@ -59,6 +66,7 @@ JEWELLERY_TYPES: list[dict] = [
         "key": "anklet", "label": "Anklet (payal)", "sub": "Ankle jewellery", "hindi": "पायल",
         "placement": "worn on a slender ankle, foot gracefully posed",
         "flat": "the anklet coiled loosely with its bells or charms facing the camera",
+        "frame": "the ankle and foot",
         "camera": "85mm lens, low angle on the ankle, the charm and chain detail sharp",
         "keep": "every link, bell, bead and the clasp",
     },
@@ -66,6 +74,7 @@ JEWELLERY_TYPES: list[dict] = [
         "key": "maang_tikka", "label": "Maang tikka", "sub": "Forehead jewellery", "hindi": "मांग टीका",
         "placement": "worn by the model at the centre parting, forehead and hairline visible",
         "flat": "the tikka laid flat with its chain fanned out to show the full length",
+        "frame": "the forehead and face",
         "camera": "tight front portrait, 100mm lens, the tikka in razor focus on the forehead",
         "keep": "the central pendant, the chain length, every stone and the hook",
     },
@@ -75,13 +84,12 @@ STYLES: list[dict] = [
     {
         "key": "white", "label": "Marketplace white", "desc": "Pure white background for Amazon, Flipkart, Meesho",
         "needs_model": False, "flat": False,
-        "scene": "A flagship commercial catalogue product photograph on a seamless pure white #FFFFFF studio sweep and glossy "
-                 "white acrylic surface. Completely isolate the jewellery—remove every display stand, velvet pad, paper price "
-                 "tag, hand and background clutter—and present it cleanly upright in a classic three-quarter hero angle "
-                 "(naturally completing any portion of the band or gallery hidden by a stand or tag). Bright diffused "
-                 "softbox studio lighting with crisp specular highlights on polished metal, brilliant facet fire in every "
-                 "stone, and a subtle clean vertical mirror reflection on the white surface directly beneath the piece. "
-                 "No props, no people, no text.",
+        "scene": "A flagship catalogue product photograph on a seamless pure white #FFFFFF studio sweep with a glossy white "
+                 "acrylic surface. Isolate the jewellery completely: remove every display stand, velvet pad, paper price "
+                 "tag, hand and background clutter, and complete only the small parts of the metal they were hiding. Large "
+                 "diffused softboxes on both sides with black flags that give polished metal clean, defined edges, crisp "
+                 "highlights and true colour, and natural fire in every stone. A soft contact shadow and a faint clean "
+                 "mirror reflection directly beneath the piece. No props, no people, no text.",
     },
     {
         "key": "studio", "label": "Studio", "desc": "Clean studio product shot",
@@ -94,17 +102,21 @@ STYLES: list[dict] = [
     {
         "key": "macro", "label": "Macro", "desc": "Extreme detail, piece only",
         "needs_model": False, "flat": False,
-        "scene": "An extreme macro jewellery photograph with a very shallow depth of field. The piece fills the frame and "
-                 "only the piece is shown, no person. Dark, softly out-of-focus background, ring-light and rim-light "
-                 "producing clean sparkle on facets, visible metal grain and stone texture.",
+        "scene": "A dramatic luxury jewellery photograph on a seamless matte black background, piece only, no person. The "
+                 "piece fills most of the frame. Narrow strip softboxes from both sides and behind create a fine edge light "
+                 "that traces the metal and separates it from the black, with one soft frontal light so every stone, "
+                 "engraving and bead stays readable. Deep clean blacks, rich true metal colour, controlled sparkle, no "
+                 "haze. The whole piece is in focus from front to back. A faint soft reflection on the black surface. No "
+                 "props, no text.",
     },
     {
         "key": "flatlay", "label": "Flat lay", "desc": "Top-down on a styled surface",
         "needs_model": False, "flat": True,
-        "scene": "A royal editorial top-down flat-lay photograph ready for Instagram and catalogue lookbooks. The piece "
-                 "rests on Calacatta ivory marble lightly draped with soft champagne raw silk. Diagonal golden window "
-                 "light, gentle architectural shadows, one minimal botanical or antique brass accent. Crisp focus across "
-                 "every stone and link, zero people, zero text.",
+        "scene": "An elegant editorial flat-lay photograph for catalogue lookbooks and Instagram. The piece rests on softly "
+                 "draped ivory silk with a few gentle natural folds that never cover it. Warm diffused window light from "
+                 "the upper left, soft long shadows that show the piece touching the fabric. At most one small out-of-focus "
+                 "accent at the edge of the frame, such as a sprig of dried white flowers. Crisp focus across every stone "
+                 "and link. No people, no text.",
     },
     {
         "key": "bridal", "label": "Indian bridal", "desc": "Traditional bridal editorial",
@@ -130,9 +142,13 @@ STYLES: list[dict] = [
     {
         "key": "closeup", "label": "Close-up", "desc": "Tight crop on the detail",
         "needs_model": True, "flat": False,
-        "scene": "A tight beauty close-up. Only the relevant part of the body is in frame (neck, ear, hand or wrist), with "
-                 "flawless natural skin, soft diffused light and a creamy blurred background that complements the metal. "
-                 "The jewellery is razor sharp.",
+        "camera": "100mm macro lens, tight crop with the piece filling about half the frame, the whole piece sharp",
+        "scene": "A tight beauty close-up of the piece being worn by an Indian model. Crop to only the part of the body "
+                 "that carries it: the neck and collarbone, the ear and jawline, the hand, the wrist, the ankle or the "
+                 "forehead. The eyes and full face are out of frame unless the piece is worn on the forehead. Real skin "
+                 "with visible natural texture, neutral plain clothing, soft directional daylight and a creamy blurred warm "
+                 "background that complements the metal. The piece sits with believable weight and contact on the skin and "
+                 "is razor sharp.",
     },
 ]
 
@@ -148,10 +164,10 @@ FORMATS: list[dict] = [
 ]
 
 QUALITY: dict[str, dict] = {
-    "standard": {"label": "Standard", "credits": 1, "candidates": 1, "long_side": 2048,
+    "standard": {"label": "Standard", "credits": 1, "candidates": 1, "long_side": 2048, "image_size": "2K",
                  "blurb": "One render, delivered at 2048 px."},
-    "premium": {"label": "Premium", "credits": 2, "candidates": 2, "long_side": 3072,
-                "blurb": "Two renders compared automatically, the best is delivered at 3072 px."},
+    "premium": {"label": "Premium", "credits": 2, "candidates": 2, "long_side": 4096, "image_size": "4K",
+                "blurb": "Two renders compared automatically, the best is delivered in 4K (4096 px)."},
 }
 
 PACKAGES: list[dict] = [

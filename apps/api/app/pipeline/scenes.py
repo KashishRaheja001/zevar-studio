@@ -1,18 +1,31 @@
 """Place the cut-out piece into a finished scene: backdrop, soft shadow, reflection.
 
-Everything here is procedural (no stock images, no AI): the backdrops are drawn with numpy/OpenCV, and the jewellery
-pixels are the customer's own. That is what makes the cut-out route free to run and perfectly faithful.
+The jewellery pixels are the customer's own, which makes the cut-out route free to run and faithful. Backdrops are
+approved photos from BACKGROUNDS_DIR/<look>/ when there are any (never for marketplace white), otherwise drawn here with
+numpy/OpenCV. A photo backdrop should leave clear space where the piece goes (see `cy` and `fill` in SPEC).
 
 Looks supported: white (marketplace), studio, macro, flatlay, showroom, wood, marble, fabric, festival. Looks with a person need the AI renderer.
 """
 from __future__ import annotations
 
+import logging
+import math
+from pathlib import Path
+
 import cv2
 import numpy as np
+from PIL import Image, ImageOps
+
+from ..config import settings
+
+log = logging.getLogger("scenes")
 
 CUTOUT_STYLES = ("white", "studio", "macro", "flatlay", "showroom", "wood", "marble", "fabric", "festival")
-CANVAS_LONG = 2400
+CANVAS_LONG = 4096   # the largest picture we deliver; a smaller tier is composed at its own size
+# How far a small piece may be enlarged on a REFERENCE_LONG canvas. It grows with the canvas, so that the piece takes the
+# same share of the frame at every size.
 MAX_UPSCALE = 1.45
+REFERENCE_LONG = 2400
 
 # Pieces that are typically photographed hanging/draped flat rather than standing upright on a surface.
 _HANGING_TYPES = {"necklace", "necklace_set", "pendant", "maang_tikka", "anklet"}
@@ -31,10 +44,10 @@ SPEC = {
 }
 
 
-def canvas_size(ratio_w: int, ratio_h: int) -> tuple[int, int]:
+def canvas_size(ratio_w: int, ratio_h: int, long_side: int = CANVAS_LONG) -> tuple[int, int]:
     if ratio_w >= ratio_h:
-        return CANVAS_LONG, round(CANVAS_LONG * ratio_h / ratio_w)
-    return round(CANVAS_LONG * ratio_w / ratio_h), CANVAS_LONG
+        return long_side, round(long_side * ratio_h / ratio_w)
+    return round(long_side * ratio_w / ratio_h), long_side
 
 
 # ---------------------------------------------------------------- procedural helpers
@@ -64,7 +77,9 @@ def _fbm(w: int, h: int, rng: np.random.Generator, octaves: int = 5) -> np.ndarr
 
 
 def _grain(h: int, w: int, rng: np.random.Generator, sigma: float) -> np.ndarray:
-    return rng.normal(0, sigma, (h, w, 1)).astype(np.float32)
+    noise = rng.standard_normal((h, w, 1), dtype=np.float32)   # float32 from the start: half the memory
+    noise *= sigma
+    return noise
 
 
 def _gradient_v(h: int, w: int, top: tuple, bottom: tuple) -> np.ndarray:
@@ -91,7 +106,8 @@ def _bg_studio(w: int, h: int, rng) -> np.ndarray:
     horizon = np.clip((np.linspace(0, 1, sh, dtype=np.float32) - 0.68) / 0.32, 0, 1)[:, None, None]
     bg = bg * (1.0 - 0.06 * horizon) + np.array([255, 250, 240], np.float32) * 0.06 * horizon
     bg = _up(bg, w, h)
-    return bg + _grain(h, w, rng, 0.8)
+    bg += _grain(h, w, rng, 0.8)
+    return bg
 
 
 def _bg_macro(w: int, h: int, rng) -> np.ndarray:
@@ -101,7 +117,8 @@ def _bg_macro(w: int, h: int, rng) -> np.ndarray:
     bg += _radial(sh, sw, 0.5, 0.48, 0.48, 0.44) * np.array([38, 30, 20], np.float32)
     bg *= (1 - 0.38 * (1 - _radial(sh, sw, 0.5, 0.5, 0.92, 0.92)))
     bg = _up(bg, w, h)
-    return bg + _grain(h, w, rng, 1.1)
+    bg += _grain(h, w, rng, 1.1)
+    return bg
 
 
 def _bg_flatlay(w: int, h: int, rng) -> np.ndarray:
@@ -118,7 +135,9 @@ def _bg_flatlay(w: int, h: int, rng) -> np.ndarray:
     bg = bg * (1 - veins[..., None] * 0.24) + np.array([172, 168, 162], np.float32) * veins[..., None] * 0.24
     diag = np.clip(1.0 - (xx / sw * 0.6 + yy / sh * 0.5), 0.0, 1.0)[..., None]
     bg += diag * np.array([8, 7, 5], np.float32)
-    return _up(bg, w, h) + _grain(h, w, rng, 0.9)
+    bg = _up(bg, w, h)
+    bg += _grain(h, w, rng, 0.9)
+    return bg
 
 
 def _bg_showroom(w: int, h: int, rng) -> np.ndarray:
@@ -137,7 +156,9 @@ def _bg_showroom(w: int, h: int, rng) -> np.ndarray:
     bg += layer
     stage = np.clip((np.linspace(0, 1, sh, dtype=np.float32) - 0.72) / 0.28, 0, 1)[:, None, None]
     bg = bg * (1 - 0.42 * stage) + np.array([18, 12, 10], np.float32) * 0.35 * stage
-    return _up(bg, w, h) + _grain(h, w, rng, 1.2)
+    bg = _up(bg, w, h)
+    bg += _grain(h, w, rng, 1.2)
+    return bg
 
 
 def _bg_wood(w: int, h: int, rng) -> np.ndarray:
@@ -163,7 +184,6 @@ def _bg_marble(w: int, h: int, rng) -> np.ndarray:
     """Light marble: soft grey veins on white."""
     sw, sh = _small(w, h, 900)
     clouds = _fbm(sw, sh, rng, 5)
-    veins = np.exp(-((np.sin(np.pi * (xx / sw * 2.0 + yy / sh * 1.3) if False else 0)) ** 2) * 0) if False else None
     yy, xx = np.mgrid[0:sh, 0:sw].astype(np.float32)
     t = (xx / sw * 2.5 + yy / sh * 1.5) + 0.9 * _fbm(sw, sh, rng, 3)
     veins = np.exp(-(np.sin(np.pi * t) / 0.04) ** 2) * (0.12 + 0.88 * clouds ** 2)
@@ -172,7 +192,8 @@ def _bg_marble(w: int, h: int, rng) -> np.ndarray:
     bg -= clouds[..., None] * np.array([8, 8, 9], np.float32)
     bg = bg * (1 - veins[..., None] * 0.35) + np.array([190, 190, 200], np.float32) * veins[..., None] * 0.35
     bg = _up(bg, w, h)
-    return bg + _grain(h, w, rng, 0.8)
+    bg += _grain(h, w, rng, 0.8)
+    return bg
 
 
 def _bg_fabric(w: int, h: int, rng) -> np.ndarray:
@@ -186,7 +207,8 @@ def _bg_fabric(w: int, h: int, rng) -> np.ndarray:
     bg = np.broadcast_to(base, (sh, sw, 3)).copy()
     bg += pattern[..., None] * np.array([12, 10, 6], np.float32)
     bg = _up(bg, w, h)
-    return bg + _grain(h, w, rng, 1.1)
+    bg += _grain(h, w, rng, 1.1)
+    return bg
 
 
 def _bg_festival(w: int, h: int, rng) -> np.ndarray:
@@ -203,10 +225,58 @@ def _bg_festival(w: int, h: int, rng) -> np.ndarray:
         layer = cv2.GaussianBlur(tmp, (0, 0), max(1.5, r * 0.1))[..., None] * col
         bg += layer
     bg = _up(bg, w, h)
-    return bg + _grain(h, w, rng, 1.5)
+    bg += _grain(h, w, rng, 1.5)
+    return bg
 
 
 BACKDROPS = {"white": _bg_white, "studio": _bg_studio, "macro": _bg_macro, "flatlay": _bg_flatlay, "showroom": _bg_showroom, "wood": _bg_wood, "marble": _bg_marble, "fabric": _bg_fabric, "festival": _bg_festival}
+
+
+# ---------------------------------------------------------------- approved photo backdrops
+
+_PHOTO_TYPES = {".jpg", ".jpeg", ".png", ".webp"}
+
+
+def backdrop_files(style: str) -> list[Path]:
+    folder = settings.backgrounds_dir / style
+    if style == "white" or not folder.is_dir():       # marketplaces ask for pure white
+        return []
+    return sorted(p for p in folder.iterdir() if p.suffix.lower() in _PHOTO_TYPES)
+
+
+def backdrop_signature(style: str) -> str:
+    """Changes whenever a look's photos change, so an earlier render is not served again."""
+    return "|".join(f"{p.name}:{p.stat().st_size}:{p.stat().st_mtime_ns}" for p in backdrop_files(style))
+
+
+def _photo_backdrop(style: str, w: int, h: int) -> np.ndarray | None:
+    """The readable photo whose shape is closest to the canvas, scaled to cover it and centre-cropped."""
+    def misfit(path: Path) -> float:
+        with Image.open(path) as img:
+            pw, ph = img.size
+            if img.getexif().get(0x0112, 1) >= 5:       # stored sideways
+                pw, ph = ph, pw
+        return abs(math.log((pw / ph) / (w / h)))
+
+    ranked: list[tuple[float, str, Path]] = []
+    for path in backdrop_files(style):
+        try:
+            ranked.append((misfit(path), path.name, path))
+        except Exception as exc:  # noqa: BLE001 - one bad file must not stop the job
+            log.warning("unreadable background %s: %s", path, exc)
+    for _, _, path in sorted(ranked):
+        try:
+            with Image.open(path) as img:
+                photo = ImageOps.exif_transpose(img).convert("RGB")
+        except Exception as exc:  # noqa: BLE001
+            log.warning("unreadable background %s: %s", path, exc)
+            continue
+        scale = max(w / photo.width, h / photo.height)
+        size = (max(w, round(photo.width * scale)), max(h, round(photo.height * scale)))
+        photo = photo.resize(size, Image.Resampling.LANCZOS)
+        left, top = (photo.width - w) // 2, (photo.height - h) // 2
+        return np.asarray(photo.crop((left, top, left + w, top + h)), np.float32).copy()
+    return None
 
 
 # ---------------------------------------------------------------- piece preparation
@@ -219,7 +289,7 @@ def _bbox(alpha: np.ndarray, pad: float = 0.015) -> tuple[int, int, int, int]:
 
 
 def _enhance_jewellery(colour: np.ndarray, a: np.ndarray) -> np.ndarray:
-    """Jewel-grade micro-contrast, crisp facet clarity, and gentle chromatic richness inside the piece mask only."""
+    """Micro-contrast and sharpening inside the piece only. Lightness detail only: the metal and stone colours are the customer's."""
     u8 = np.clip(colour, 0, 255).astype(np.uint8)
     lab = cv2.cvtColor(u8, cv2.COLOR_RGB2LAB)
     l_chan, a_chan, b_chan = cv2.split(lab)
@@ -227,11 +297,6 @@ def _enhance_jewellery(colour: np.ndarray, a: np.ndarray) -> np.ndarray:
     l_clahe = clahe.apply(l_chan)
     l_out = np.clip(l_chan.astype(np.float32) * 0.78 + l_clahe.astype(np.float32) * 0.22, 0, 255).astype(np.uint8)
     enhanced = cv2.cvtColor(cv2.merge((l_out, a_chan, b_chan)), cv2.COLOR_LAB2RGB).astype(np.float32)
-
-    hsv = cv2.cvtColor(np.clip(enhanced, 0, 255).astype(np.uint8), cv2.COLOR_RGB2HSV).astype(np.float32)
-    sat_mask = np.clip((hsv[..., 1] - 25.0) / 40.0, 0.0, 1.0)
-    hsv[..., 1] = np.clip(hsv[..., 1] * (1.0 + 0.06 * sat_mask), 0, 255)
-    enhanced = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2RGB).astype(np.float32)
 
     blur = cv2.GaussianBlur(enhanced, (0, 0), 1.0)
     sharp = np.clip(enhanced + 0.38 * (enhanced - blur), 0, 255)
@@ -242,7 +307,7 @@ def _fit_piece(rgb: np.ndarray, alpha: np.ndarray, spec: dict, cw: int, ch: int)
     x0, y0, x1, y1 = _bbox(alpha)
     rgb, alpha = rgb[y0:y1, x0:x1], alpha[y0:y1, x0:x1]
     ph, pw = alpha.shape
-    scale = min(cw * spec["fill"] / pw, ch * spec["fill"] / ph, MAX_UPSCALE)
+    scale = min(cw * spec["fill"] / pw, ch * spec["fill"] / ph, MAX_UPSCALE * max(cw, ch) / REFERENCE_LONG)
     nw, nh = max(8, round(pw * scale)), max(8, round(ph * scale))
     interp = cv2.INTER_AREA if scale < 1 else cv2.INTER_LANCZOS4
     pre = rgb.astype(np.float32) * alpha[..., None]                       # resize premultiplied: no dark/light fringes
@@ -315,12 +380,12 @@ def _reflection(colour: np.ndarray, a: np.ndarray, strength: float, height_ratio
 # ---------------------------------------------------------------- public
 
 def compose(rgb: np.ndarray, alpha: np.ndarray, style: str, ratio_w: int, ratio_h: int,
-            jewellery_type: str | None = None) -> np.ndarray:
+            jewellery_type: str | None = None, long_side: int = CANVAS_LONG) -> np.ndarray:
     """rgb: HxWx3 uint8 (decontaminated piece), alpha: HxW float 0..1. Returns the finished scene as HxWx3 uint8."""
     if style not in BACKDROPS:
         raise ValueError(f"cut-out does not support the '{style}' look")
     spec = SPEC[style]
-    cw, ch = canvas_size(ratio_w, ratio_h)
+    cw, ch = canvas_size(ratio_w, ratio_h, long_side)
     rng = np.random.default_rng(CUTOUT_STYLES.index(style) + 1)   # fixed seed: the same look always has the same backdrop
     is_hanging = bool(jewellery_type and jewellery_type in _HANGING_TYPES)
 
@@ -333,7 +398,9 @@ def compose(rgb: np.ndarray, alpha: np.ndarray, style: str, ratio_w: int, ratio_
     alpha_full = np.zeros((ch, cw), np.float32)
     _paste(alpha_full, a, x, y)
 
-    bg = BACKDROPS[style](cw, ch, rng).astype(np.float32)
+    bg = _photo_backdrop(style, cw, ch)
+    if bg is None:
+        bg = BACKDROPS[style](cw, ch, rng).astype(np.float32)
 
     shadow = None
     if style == "white":
@@ -356,7 +423,9 @@ def compose(rgb: np.ndarray, alpha: np.ndarray, style: str, ratio_w: int, ratio_
         else:
             tint = np.array([46, 40, 34], np.float32)
             s = shadow[..., None] * 0.85
-        bg = bg * (1 - s) + tint * s
+        bg *= 1 - s                                     # in place, one channel at a time: the canvas is large
+        for c in range(3):
+            bg[..., c] += tint[c] * s[..., 0]
 
     if style == "white" and not is_hanging:
         rc, ra = _reflection(colour, a, strength=0.13, height_ratio=0.22)

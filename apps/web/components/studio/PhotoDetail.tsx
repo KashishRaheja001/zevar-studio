@@ -10,7 +10,7 @@ import type { Job } from "@/lib/types";
 import { Compare } from "@/components/Compare";
 import { BusyButton, ErrorText, Spinner } from "@/components/ui";
 import { useToast } from "@/components/Toasts";
-import { fileName } from "./Create";
+import { EXACT_FALLBACK_NOTE, fileName } from "./Create";
 import { useReport } from "./Report";
 
 export function PhotoDetailView() {
@@ -169,6 +169,11 @@ export function PhotoDetailView() {
         </div>
 
         <div className="lg:col-span-4 flex flex-col gap-5">
+          {completed && job.exact_fallback && (
+            <p className="p-3.5 rounded border border-light-warning bg-light-warning-container text-light-on-warning-container text-body-sm">
+              {EXACT_FALLBACK_NOTE}
+            </p>
+          )}
           <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-3">
             <h1 className="font-headline text-headline-md text-light-on-surface">
               {typeLabel} · {styleLabel}

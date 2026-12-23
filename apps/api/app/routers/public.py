@@ -42,6 +42,9 @@ def config():
         "jewellery_types": [{k: t[k] for k in ("key", "label", "sub", "hindi")} for t in JEWELLERY_TYPES],
         "styles": [{**{k: st[k] for k in ("key", "label", "desc")}, "available": providers.supports_style(st["key"]) and st["key"] not in off}
                    for st in STYLES],
+        "exact_piece_styles": [st["key"] for st in STYLES if providers.hybrid_active()
+                               and st["key"] not in off and providers.exact_available(st["key"])],
+        "ai_services": providers.ai_services(),
         "formats": FORMATS,
         "quality": QUALITY,
         "packages": site.packs(),

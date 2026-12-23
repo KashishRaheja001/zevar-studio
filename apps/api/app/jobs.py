@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import json
 import logging
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from pathlib import Path
 
 from sqlalchemy import select, update
 
@@ -74,27 +76,29 @@ def process_job(job_id: str) -> None:
         input_bytes = storage.download_bytes(primary_path)
         extra_inputs = [storage.download_bytes(p) for p in extra_paths[:2]]
 
-        out_dir = settings.generated_dir / job["user_id"] / job["created_at"][:10] / job_id
-        result = generate(
-            input_bytes,
-            extra_inputs=extra_inputs or None,
-            jewellery_type=job["jewellery_type"],
-            style=job["style"],
-            output_format=job["output_format"],
-            quality=job["quality"],
-            notes=job["notes"],
-            out_dir=out_dir,
-            base_name=job_id[:12],
-        )
         user_id = job["user_id"]
         date_prefix = job["created_at"][:10]
-        full_key = f"outputs/{user_id}/{date_prefix}/{job_id}/full.jpg"
-        thumb_key = f"outputs/{user_id}/{date_prefix}/{job_id}/thumb.jpg"
-        orig_key = f"outputs/{user_id}/{date_prefix}/{job_id}/original.jpg"
+        prefix = f"outputs/{user_id}/{date_prefix}/{job_id}"
 
-        full_url = storage.upload_bytes(result.full_path.read_bytes(), full_key)
-        thumb_url = storage.upload_bytes(result.thumb_path.read_bytes(), thumb_key)
-        orig_url = storage.upload_bytes(result.original_path.read_bytes(), orig_key)
+        # Working files only live until they are stored; keeping them doubled the disk used.
+        work_root = settings.generated_dir / user_id
+        work_root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=work_root, ignore_cleanup_errors=True) as work:
+            result = generate(
+                input_bytes,
+                extra_inputs=extra_inputs or None,
+                jewellery_type=job["jewellery_type"],
+                style=job["style"],
+                output_format=job["output_format"],
+                quality=job["quality"],
+                notes=job["notes"],
+                out_dir=Path(work),
+                base_name=job_id[:12],
+                exact_piece=bool(job["exact_piece"]),
+            )
+            full_url = storage.upload_bytes(result.full_path.read_bytes(), f"{prefix}/full.webp", content_type="image/webp")
+            thumb_url = storage.upload_bytes(result.thumb_path.read_bytes(), f"{prefix}/thumb.webp", content_type="image/webp")
+            orig_url = storage.upload_bytes(result.original_path.read_bytes(), f"{prefix}/original.jpg")
 
         with session_scope() as session:
             session.execute(
@@ -110,8 +114,11 @@ def process_job(job_id: str) -> None:
                     duration_s=round(time.monotonic() - started, 2),
                     completed_at=datetime.now(timezone.utc).isoformat(),
                     error_message=None,
+                    exact_fallback=int(result.exact_fallback),
                 )
             )
+            if result.exact_fallback:  # same transaction: a finished job is never left overcharged
+                credits.keep_only(job_id, 1, session=session)
     except PipelineError as exc:
         _fail(job_id, str(exc), started)
     except Exception:  # noqa: BLE001

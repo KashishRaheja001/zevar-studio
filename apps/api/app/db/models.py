@@ -72,6 +72,8 @@ class Job(Base):
     __table_args__ = (
         Index("idx_jobs_user", "user_id", "created_at"),
         Index("idx_jobs_status", "status", "created_at"),
+        Index("idx_jobs_upload", "upload_id"),
+        Index("idx_jobs_created", "created_at"),
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -87,6 +89,8 @@ class Job(Base):
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="queued", server_default="queued")
     credits_used: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     refunded: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    exact_piece: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    exact_fallback: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     provider: Mapped[str | None] = mapped_column(String(64), nullable=True)
     output_full_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     output_thumb_url: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -116,6 +120,7 @@ class Order(Base):
     __tablename__ = "orders"
     __table_args__ = (
         Index("idx_orders_user_status", "user_id", "status"),
+        Index("idx_orders_created", "created_at"),
     )
 
     id: Mapped[str] = mapped_column(String(128), primary_key=True)
