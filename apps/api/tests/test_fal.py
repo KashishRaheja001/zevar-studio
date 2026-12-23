@@ -85,3 +85,26 @@ def test_upscale_leaves_a_4k_picture_alone(monkeypatch):
     monkeypatch.setattr(httpx, "post", lambda *a, **k: pytest.fail("must not pay for nothing"))
     data = _jpeg((3072, 4096))
     assert fal.upscale(data) == data
+
+
+GPT = "openai/gpt-image-2/edit"
+FLUX3 = "blackforestlabs/flux-3/edit-image"
+
+
+@pytest.mark.parametrize("model", ["fal-ai/nano-banana-pro/edit", FLUX3])
+def test_models_that_take_a_named_ratio(model):
+    body = fal.build_body(model, [b"a", b"b"], "p", "3:4", seed=None)
+    assert len(body["image_urls"]) == 2 and body["aspect_ratio"] == "3:4" and body["resolution"] in ("2K", "2k")
+    assert "image_size" not in body
+
+
+def test_gpt_image_asks_for_high_quality_at_an_exact_size():
+    body = fal.build_body(GPT, [b"a"], "p", "3:4", seed=7)
+    assert body["quality"] == "high" and body["image_size"]["width"] % 16 == body["image_size"]["height"] % 16 == 0
+    assert "seed" not in body  # not one of its inputs
+
+
+@pytest.mark.parametrize("model", ["fal-ai/qwen-image-edit-2511", "fal-ai/bytedance/seedream/v5/lite/edit"])
+def test_qwen_and_seedream_lite_take_all_photos_and_a_size(model):
+    body = fal.build_body(model, [b"a", b"b"], "p", "3:4", seed=None)
+    assert len(body["image_urls"]) == 2 and set(body["image_size"]) == {"width", "height"}

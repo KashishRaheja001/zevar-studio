@@ -21,10 +21,10 @@ def _data_uri(jpeg: bytes) -> str:
     return "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()
 
 
-def _size(aspect_ratio: str) -> dict:
+def _size(aspect_ratio: str, step: int = 8) -> dict:
     w, h = (int(n) for n in aspect_ratio.split(":"))
     width = math.sqrt(DRAW_PIXELS * w / h)
-    return {"width": int(width) // 8 * 8, "height": int(width * h / w) // 8 * 8}
+    return {"width": int(width) // step * step, "height": int(width * h / w) // step * step}
 
 
 def build_body(model: str, images: list[bytes], prompt: str, aspect_ratio: str, seed: int | None) -> dict:
@@ -32,9 +32,18 @@ def build_body(model: str, images: list[bytes], prompt: str, aspect_ratio: str, 
         body: dict = {"prompt": prompt, "image_url": _data_uri(images[0]), "aspect_ratio": aspect_ratio,
                       "output_format": "jpeg", "num_images": 1, "safety_tolerance": "2"}
     else:
-        body = {"prompt": prompt, "image_urls": [_data_uri(i) for i in images], "image_size": _size(aspect_ratio)}
-        if "flux" in model:
-            body.update(output_format="jpeg", safety_tolerance="2")
+        body = {"prompt": prompt, "image_urls": [_data_uri(i) for i in images]}
+        if "nano-banana" in model:
+            body.update(aspect_ratio=aspect_ratio, resolution="2K")
+        elif "flux-3" in model:
+            body.update(aspect_ratio=aspect_ratio, resolution="2k")
+        elif "gpt-image" in model:  # sides in steps of 16, and it takes no seed
+            body.update(image_size=_size(aspect_ratio, 16), quality="high")
+            return body
+        else:
+            body["image_size"] = _size(aspect_ratio)
+            if "flux" in model:
+                body.update(output_format="jpeg", safety_tolerance="2")
     if seed is not None:
         body["seed"] = seed
     return body

@@ -10,7 +10,9 @@ Put each piece in its own folder, named after the jewellery type, with 2 or 3 ph
     samples/ring_1/2.jpg            from the side, or a close-up of the stones
     samples/ring_1/target.jpg       optional: a picture you like. Shown beside the results, never sent to an AI service
 
-Models are tried only when their key is in .env: GEMINI_API_KEY (Google) and FAL_KEY (Seedream, FLUX, 4K enlarging).
+Without --models it tries four: Nano Banana 3, Gemini 3 Pro, Seedream 4.5 and FLUX 2 pro. `--models all` adds Gemini 2.5,
+Seedream 5 Lite, FLUX 3, Qwen Image Edit and GPT Image 2. You can also name any fal.ai edit model by its id.
+Models are tried only when their key is in .env: GEMINI_API_KEY (Google) and FAL_KEY (all the others, and 4K enlarging).
 Add @1K, @2K or @4K to a Google model to choose the size it draws, e.g. gemini-nano-banana-3@4K.
 """
 from __future__ import annotations
@@ -42,11 +44,17 @@ from app.prompts import build_prompt, get_scene  # noqa: E402
 SEEDREAM = "fal-ai/bytedance/seedream/v4.5/edit"
 FLUX = "fal-ai/flux-2-pro/edit"
 DEFAULT_MODELS = ["gemini-nano-banana-3", SEEDREAM, FLUX, "gemini-3-pro-image"]
+ALL_MODELS = [*DEFAULT_MODELS, "gemini-2.5-flash-image", "fal-ai/bytedance/seedream/v5/lite/edit",
+              "blackforestlabs/flux-3/edit-image", "fal-ai/qwen-image-edit-2511", "openai/gpt-image-2/edit"]
 # US dollars per picture, December 2026: aistudio.google.com/docs/pricing and each model's page on fal.ai.
 PRICES = {
     "gemini-nano-banana-3@1K": 0.0336, "gemini-nano-banana-3@2K": 0.0504, "gemini-nano-banana-3@4K": 0.113,
     "gemini-3-pro-image@1K": 0.134, "gemini-3-pro-image@2K": 0.134, "gemini-3-pro-image@4K": 0.24,
     "gemini-2.5-flash-image": 0.039, SEEDREAM: 0.04,
+    "fal-ai/bytedance/seedream/v5/lite/edit": 0.035, "blackforestlabs/flux-3/edit-image": 0.10,
+    "fal-ai/nano-banana-pro/edit": 0.15,
+    # Priced by size or by tokens, so these two are deliberately high estimates for the spending limit.
+    "fal-ai/qwen-image-edit-2511": 0.15, "openai/gpt-image-2/edit": 0.40,
 }
 UPSCALE_PRICE = 0.013  # $0.001 per megapixel, up to 4096 px on the long side
 MAX_PHOTOS = 3
@@ -105,8 +113,16 @@ def full_spec(spec: str) -> str:
     return f"{spec}@2K" if f"{spec}@2K" in PRICES else spec
 
 
+def chosen_models(asked: list[str]) -> list[str]:
+    return list(ALL_MODELS) if asked == ["all"] else asked
+
+
+def uses_fal(spec: str) -> bool:
+    return "/" in spec  # fal.ai model ids are paths; Google model names are not
+
+
 def renderer_for(spec: str) -> ImageProvider:
-    if spec.startswith("fal-ai/"):
+    if uses_fal(spec):
         return fal.FalProvider(spec)
     model, _, size = spec.partition("@")
     return GeminiProvider(model, size)
@@ -270,8 +286,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     specs = []
-    for spec in dict.fromkeys(full_spec(m) for m in args.models):
-        key, value = ("FAL_KEY", settings.fal_key) if spec.startswith("fal-ai/") else ("GEMINI_API_KEY", settings.gemini_api_key)
+    for spec in dict.fromkeys(full_spec(m) for m in chosen_models(args.models)):
+        key, value = ("FAL_KEY", settings.fal_key) if uses_fal(spec) else ("GEMINI_API_KEY", settings.gemini_api_key)
         if value:
             specs.append(spec)
         else:

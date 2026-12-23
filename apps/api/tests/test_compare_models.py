@@ -167,3 +167,20 @@ def test_scoring_before_marking_says_so(tmp_path, capsys):
     assert compare_models.main(["--score", str(results)]) == 0
     printed = capsys.readouterr().out
     assert "no verdicts yet" in printed and "reliable" not in printed
+
+
+@pytest.mark.parametrize("spec", ["openai/gpt-image-2/edit", "blackforestlabs/flux-3/edit-image", "fal-ai/qwen-image-edit-2511"])
+def test_every_model_with_a_slash_goes_to_fal_with_the_fal_key(spec, monkeypatch, client, tmp_path, capsys):
+    assert compare_models.renderer_for(spec).name == "fal"
+    monkeypatch.setattr(settings, "gemini_api_key", "k")
+    monkeypatch.setattr(settings, "fal_key", "")
+    _piece(tmp_path / "s", "ring_1", "1.jpg")
+    assert compare_models.main([str(tmp_path / "s"), "--models", spec, "--out", str(tmp_path / "o")]) == 1
+    assert "FAL_KEY" in capsys.readouterr().out
+
+
+def test_all_models_means_every_model_with_a_known_price():
+    models = compare_models.chosen_models(["all"])
+    assert len(models) == len(compare_models.ALL_MODELS) >= 9 and set(compare_models.DEFAULT_MODELS) <= set(models)
+    for spec in models:
+        assert compare_models.price_of(compare_models.full_spec(spec), 2, {}), spec
