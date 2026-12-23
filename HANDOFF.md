@@ -153,6 +153,12 @@ These are judged by eye, are not 4K, and were made before the changes under "Lat
 
 ## 6. Not done or not checked
 
+- **Cut-outs can damage white stones.** Without the model file, the simple method destroys the white stones on
+  `samples/ring_13`. Run `scripts/get_cutout_model.py`, then check your white-stone pieces before offering cut-outs.
+  The real model has not been tried either.
+- Large-photo upload has not been tried in a browser.
+- No background photos exist yet. The other chat estimated about $15 to generate a set.
+- White balance can still shift gold that fills the whole frame.
 - **No paid Google or fal.ai call has ever been made.** The model names, 4K, and the match check inside the app are
   unproven until you add a key.
 - The cut-out model file is not installed on the build computer, so cut-outs were not tried with the real model.
@@ -167,6 +173,8 @@ These are judged by eye, are not 4K, and were made before the changes under "Lat
 
 - In `.env`: `ENV=prod`, a long random `JWT_SECRET`, your `PUBLIC_URL`, your `ADMIN_EMAILS`.
 - Register your admin email on the site immediately: whoever registers it first becomes admin.
+- A 4K cut-out takes about 12 seconds and 0.8 GB of memory. With 3 workers, give the server at least 2.5 GB.
+- If you already have a `.env`, set `MAX_UPLOAD_MB=30` in it.
 - On Postgres: set `DATABASE_URL`, then in `apps/api` run `alembic upgrade head`.
 - Back up the `data/` folder every day.
 - If you are not behind Cloudflare, make your proxy remove the `cf-connecting-ip` header.
