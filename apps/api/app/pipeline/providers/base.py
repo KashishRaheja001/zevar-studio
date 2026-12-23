@@ -16,6 +16,7 @@ class ImageProvider(ABC):
     deterministic: bool = False  # True: same input always gives the same output, so extra candidates are pointless
     checks_itself: bool = False  # True: output is built from the customer's own pixels, so the AI match check is not needed
     uses_roi_crop: bool = False  # True: generative AI benefits from a tight foreground crop around the piece
+    uses_full_detail: bool = False  # True: the output is made of the photo's own pixels, so send the largest copy
 
     def supports(self, style_key: str) -> bool:
         """Can this provider make this look? The engine skips providers that cannot."""

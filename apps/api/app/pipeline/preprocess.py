@@ -23,7 +23,9 @@ try:  # optional: iPhone HEIC support
 except Exception:  # pragma: no cover
     pass
 
-MAX_INPUT_SIDE = 2048
+MAX_INPUT_SIDE = 2048   # the working copy: measurements, and what the image models are sent
+DETAIL_SIDE = 4096      # the most we keep of a photo: the largest picture we deliver
+DRAFT_SIDE = 4000       # a very large JPEG may be decoded at half size or less, as long as this many pixels remain
 MIN_INPUT_SIDE = 400
 
 # Reference colours (name, RGB) used to describe measured tones in plain words.
@@ -60,10 +62,14 @@ class Prepared:
     roi_box: tuple[int, int, int, int] | None = None
     # Oriented and resized, but not colour-adjusted: what gets stored, so enhancement is applied only once.
     source_jpeg_bytes: bytes = b""
+    # The whole photo at up to DETAIL_SIDE, for the cut-out, which delivers these pixels.
+    cutout_jpeg_bytes: bytes = b""
 
     def __post_init__(self) -> None:
         if not self.ai_jpeg_bytes:
             self.ai_jpeg_bytes = self.jpeg_bytes
+        if not self.cutout_jpeg_bytes:
+            self.cutout_jpeg_bytes = self.jpeg_bytes
 
 
 def _blur_score(img: Image.Image) -> float:
@@ -120,7 +126,11 @@ def _source_quality(img: Image.Image, roi_box: tuple[int, int, int, int] | None,
 
 def _white_balance(img: Image.Image) -> Image.Image:
     """Gentle white balance on brighter pixels: fixes indoor casts without letting coloured velvet skew metal tones."""
-    arr = np.asarray(img, dtype=np.float32)
+    # Measured on a sample and applied through a lookup table: a full photo as floating point takes hundreds of MB.
+    scale = min(1.0, 1024 / max(img.size))
+    sample = img if scale == 1.0 else img.resize((round(img.width * scale), round(img.height * scale)),
+                                                 Image.Resampling.NEAREST)
+    arr = np.asarray(sample, dtype=np.float32)
     std = arr.reshape(-1, 3).std(axis=0).mean()
     if std < 15:  # nearly uniform colour: no cast to fix, leave as-is
         return img
@@ -129,29 +139,8 @@ def _white_balance(img: Image.Image) -> Image.Image:
     if len(bright) < 32:
         bright = arr.reshape(-1, 3)
     avg = bright.mean(axis=0)
-    gray = avg.mean()
-    scale = np.clip(gray / np.maximum(avg, 1.0), 0.90, 1.12)
-    out = np.clip(arr * scale[None, None, :], 0, 255).astype(np.uint8)
-    return Image.fromarray(out)
-
-
-def _metal_enhance(img: Image.Image, palette_names: list[str]) -> Image.Image:
-    """Slightly boost the detected metal tone so gold looks gold and silver looks silver, not muddy."""
-    arr = np.asarray(img, dtype=np.float32)
-    changed = False
-    goldish = any(n in ("antique gold", "bright yellow gold", "rose gold", "champagne") for n in palette_names)
-    silvery = any(n in ("silver", "oxidised silver", "white / clear stones") for n in palette_names)
-    if goldish:
-        arr[..., 0] *= 1.03   # warm up reds
-        arr[..., 2] *= 0.98   # cool down blues slightly
-        changed = True
-    if silvery:
-        arr[..., 0] *= 0.99
-        arr[..., 2] *= 1.02   # slight blue lift
-        changed = True
-    if changed:
-        return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
-    return img
+    gains = np.clip(avg.mean() / np.maximum(avg, 1.0), 0.90, 1.12)
+    return img.point([min(255, int(value * float(gain))) for gain in gains for value in range(256)])
 
 
 def _palette_names(img: Image.Image, count: int = 4) -> list[str]:
@@ -180,12 +169,30 @@ def _palette_names(img: Image.Image, count: int = 4) -> list[str]:
     return names
 
 
+def _fit(img: Image.Image, long_side: int) -> Image.Image:
+    """Shrink so the longer side is at most `long_side`. Never enlarges."""
+    scale = long_side / max(img.size)
+    if scale >= 1:
+        return img
+    return img.resize((round(img.width * scale), round(img.height * scale)), Image.Resampling.LANCZOS)
+
+
+def _encode(img: Image.Image, quality: int) -> bytes:
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=quality, optimize=True)
+    return buf.getvalue()
+
+
 def prepare(data: bytes) -> Prepared:
     try:
         img = Image.open(io.BytesIO(data))
         w0, h0 = img.size
         if w0 * h0 > settings.max_image_pixels:
-            raise InputRejected("That photo's resolution is too large. Resize it below 25 megapixels and try again.")
+            raise InputRejected("That photo's resolution is too large. Resize it below "
+                                f"{settings.max_image_pixels // 1_000_000} megapixels and try again.")
+        scale = DRAFT_SIDE / max(w0, h0)
+        if scale < 1:   # JPEG only (other formats ignore it): saves most of the memory a 50 MP decode would take
+            img.draft("RGB", (round(w0 * scale), round(h0 * scale)))
         img.load()
     except InputRejected:
         raise
@@ -210,14 +217,10 @@ def prepare(data: bytes) -> Prepared:
             f"The photo is too small ({w}x{h}). Use a photo at least {MIN_INPUT_SIDE} px on its shorter side."
         )
 
-    longest = max(w, h)
-    if longest > MAX_INPUT_SIDE:
-        scale = MAX_INPUT_SIDE / longest
-        img = img.resize((round(w * scale), round(h * scale)), Image.Resampling.LANCZOS)
-        w, h = img.size
-
-    sbuf = io.BytesIO()
-    img.save(sbuf, format="JPEG", quality=92, optimize=True)
+    full = _fit(img, DETAIL_SIDE)
+    source_jpeg = _encode(full, 92)
+    img = _fit(full, MAX_INPUT_SIDE)
+    w, h = img.size
 
     # Find the jewellery ROI after resizing so busy showroom backgrounds don't skew metal tones or waste AI pixels.
     roi_box = matte.estimate_roi_box(np.asarray(img), settings.cutout_model_path)
@@ -232,26 +235,26 @@ def prepare(data: bytes) -> Prepared:
     if blur < 25:
         warnings.append("The photo looks blurry; results are best with a sharp, well-lit photo.")
 
-    # Metal-aware enhancement based on detected palette
-    img = _metal_enhance(img, palette_names)
+    working_jpeg = _encode(img, 92)
+    cutout_jpeg = working_jpeg
+    if full.size != img.size:
+        cutout_jpeg = _encode(_white_balance(full), 95)
 
-    buf = io.BytesIO()
-    img.save(buf, format="JPEG", quality=92, optimize=True)
-    full_jpeg = buf.getvalue()
-
-    ai_jpeg = full_jpeg
+    # The model's close-up is cut from the full photo, so shrinking the frame does not cost the piece its detail.
+    ai_jpeg = working_jpeg
     if roi_box is not None:
+        sx, sy = full.width / w, full.height / h
         rx0, ry0, rx1, ry1 = roi_box
-        if (rx1 - rx0) >= 320 and (ry1 - ry0) >= 320:
-            roi_img = _metal_enhance(balanced_sample, palette_names)
-            abuf = io.BytesIO()
-            roi_img.save(abuf, format="JPEG", quality=94, optimize=True)
-            ai_jpeg = abuf.getvalue()
+        crop = full.crop((round(rx0 * sx), round(ry0 * sy), round(rx1 * sx), round(ry1 * sy)))
+        if min(crop.size) >= 320:
+            crop = _white_balance(_fit(crop, MAX_INPUT_SIDE))
+            ai_jpeg = _encode(crop, 94)
 
     return Prepared(
         image=img,
-        jpeg_bytes=full_jpeg,
+        jpeg_bytes=working_jpeg,
         ai_jpeg_bytes=ai_jpeg,
+        cutout_jpeg_bytes=cutout_jpeg,
         roi_box=roi_box,
         width=w,
         height=h,
@@ -261,5 +264,5 @@ def prepare(data: bytes) -> Prepared:
         exposure_score=exposure_score,
         palette_names=palette_names,
         warnings=warnings,
-        source_jpeg_bytes=sbuf.getvalue(),
+        source_jpeg_bytes=source_jpeg,
     )

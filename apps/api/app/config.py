@@ -88,6 +88,8 @@ class Settings:
         self.fal_model = _env("FAL_MODEL", "fal-ai/flux-pro/kontext")
         # Optional ONNX matting model for the cut-out renderer (better edges). See scripts/get_cutout_model.py
         self.cutout_model_path = Path(_env("CUTOUT_MODEL_PATH", str(ROOT / "models" / "isnet-general-use.onnx"))).resolve()
+        # Approved photo backgrounds for the cut-out looks: <dir>/<look>/*.jpg. A look without any is drawn in code.
+        self.backgrounds_dir = Path(_env("BACKGROUNDS_DIR", str(ROOT / "assets" / "backgrounds"))).resolve()
         # The model-free fallback only works on plain backgrounds and misses white metal on white. Off unless you ask for it.
         self.cutout_allow_fallback = _env_bool("CUTOUT_ALLOW_FALLBACK", False)
         self.qa_enabled = _env_bool("QA_ENABLED", True)
@@ -95,8 +97,8 @@ class Settings:
         self.max_attempts = _env_int("MAX_ATTEMPTS", 2)
         self.provider_timeout = _env_int("PROVIDER_TIMEOUT", 180)
         self.workers = _env_int("WORKERS", 3)
-        self.max_upload_mb = _env_int("MAX_UPLOAD_MB", 15)
-        self.max_image_pixels = _env_int("MAX_IMAGE_PIXELS", 25_000_000)
+        self.max_upload_mb = _env_int("MAX_UPLOAD_MB", 30)
+        self.max_image_pixels = _env_int("MAX_IMAGE_PIXELS", 65_000_000)
         self.trusted_proxies = {
             p.strip() for p in _env("TRUSTED_PROXIES", "127.0.0.1,::1").split(",") if p.strip()
         }

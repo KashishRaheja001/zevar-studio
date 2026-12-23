@@ -200,17 +200,18 @@ Cost per **accepted** 4K picture, including rejected attempts. Excludes GST, pay
 
 ## 7. What to change in our code, in order
 
-**First, no AI spending needed**
+**First fixes (done on 23 December 2026, not yet committed)**
 
 | # | Change | Where |
 |---|---|---|
-| 1 | Crop to the piece **before** shrinking. Today every photo is cut to 2048 px first, which halves the detail of a 4000 px photo | `preprocess.py`, `prepare()` |
-| 2 | Accept photos above 25 megapixels and shrink them safely. Phones set to 50 MP mode are rejected today | `config.py`, `MAX_IMAGE_PIXELS` |
-| 3 | Stop warming gold and cooling silver, and the extra saturation. Both change the customer's real metal colour | `_metal_enhance()`, `_enhance_jewellery()` |
-| 4 | Replace the math-drawn backdrops with approved photo-like backgrounds. This is probably why cut-outs do not look like studio pictures | `scenes.py` |
-| 5 | Build the canvas at 4096 px. Today it is 2400 px and then stretched | `scenes.py`, `CANVAS_LONG` |
+| 1 | The piece keeps its full detail, up to 4096 px. The browser shrank photos to 2560 px and the upload saved a 2048 px copy, so the full photo was lost before the pipeline ran | `shrink.ts`, `preprocess.py` |
+| 2 | Phone photos up to 65 megapixels and 30 MB are accepted | `config.py`, `studio.tsx` |
+| 3 | No more warming gold, cooling silver or boosting saturation | `preprocess.py`, `scenes.py` |
+| 4 | Approved photo backgrounds in `assets/backgrounds/<look>/` replace the drawn ones. **No photos exist yet**: making them costs about $15 once | `scenes.py` |
+| 5 | Cut-outs are built at their delivery size, 2048 or 4096 px, not stretched from 2400 px | `scenes.py`, `cutout.py` |
 
-(Making the backgrounds in item 4 costs about $15 once.)
+Stored uploads are now larger, and a 4K cut-out takes more time and memory than before. White balance still adjusts each
+photo from its own bright areas, which can shift gold when the piece fills the frame.
 
 **Then**
 
