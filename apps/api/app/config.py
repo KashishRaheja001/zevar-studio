@@ -80,9 +80,9 @@ class Settings:
         # "auto" prefers Gemini (multi-angle capable) and then fal.ai.
         self.reconstruction_provider = _env("RECONSTRUCTION_PROVIDER", "auto").lower()
         self.gemini_api_key = _env("GEMINI_API_KEY")
-        self.gemini_image_model = _env("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image")
+        self.gemini_image_model = _env("GEMINI_IMAGE_MODEL", "gemini-nano-banana-3")
         self.gemini_qa_model = _env("GEMINI_QA_MODEL", "gemini-3.5-flash-lite")
-        # Optional output size hint for Gemini image models that support it: 1K | 2K | 4K (empty = model default)
+        # Forces one output size for every job: 1K | 2K | 4K. Empty = the quality tier decides (standard 2K, premium 4K).
         self.gemini_image_size = _env("GEMINI_IMAGE_SIZE")
         self.fal_key = _env("FAL_KEY")
         self.fal_model = _env("FAL_MODEL", "fal-ai/flux-pro/kontext")

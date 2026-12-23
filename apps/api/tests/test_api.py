@@ -66,7 +66,7 @@ def test_premium_costs_two_and_is_larger(client, user, sample_jpeg):
     job = _wait(client, user, r.json()["id"])
     assert job["status"] == "completed"
     assert client.get("/api/users/me", headers=user["headers"]).json()["credits"] == 1
-    assert Image.open(io.BytesIO(client.get(job["output_full_url"]).content)).size == (3072, 3072)
+    assert Image.open(io.BytesIO(client.get(job["output_full_url"]).content)).size == (4096, 4096)
 
 
 def test_insufficient_credits_returns_402(client, user, sample_jpeg):

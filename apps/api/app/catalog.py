@@ -164,10 +164,10 @@ FORMATS: list[dict] = [
 ]
 
 QUALITY: dict[str, dict] = {
-    "standard": {"label": "Standard", "credits": 1, "candidates": 1, "long_side": 2048,
+    "standard": {"label": "Standard", "credits": 1, "candidates": 1, "long_side": 2048, "image_size": "2K",
                  "blurb": "One render, delivered at 2048 px."},
-    "premium": {"label": "Premium", "credits": 2, "candidates": 2, "long_side": 3072,
-                "blurb": "Two renders compared automatically, the best is delivered at 3072 px."},
+    "premium": {"label": "Premium", "credits": 2, "candidates": 2, "long_side": 4096, "image_size": "4K",
+                "blurb": "Two renders compared automatically, the best is delivered in 4K (4096 px)."},
 }
 
 PACKAGES: list[dict] = [

@@ -103,7 +103,7 @@ def test_end_to_end_generate_with_cutout(monkeypatch, fallback_on, tmp_path):
     assert res.provider == "cutout" and res.attempts == 1
     assert res.qa["skipped"] and res.qa["passed"]
     assert res.full_path.exists() and res.thumb_path.exists() and res.original_path.exists()
-    assert abs(res.width / res.height - 3 / 4) < 0.01 and max(res.width, res.height) == 3072
+    assert abs(res.width / res.height - 3 / 4) < 0.01 and max(res.width, res.height) == 4096
 
 
 def test_person_look_without_ai_provider_fails_clearly(monkeypatch, fallback_on, tmp_path):

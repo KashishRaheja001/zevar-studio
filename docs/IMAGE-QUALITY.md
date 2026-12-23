@@ -62,9 +62,9 @@ QA_ENABLED=1
 QA_MIN_SCORE=7
 MAX_ATTEMPTS=2
 
-# Use the largest image size your chosen Gemini model supports only for
-# premium/editorial jobs.  Do not upscale a weak input and call it quality.
-GEMINI_IMAGE_SIZE=2K
+# Leave empty: standard jobs are drawn at 2K and premium at 4K. Setting a value
+# forces that size for every job.
+GEMINI_IMAGE_SIZE=
 ```
 
 Keep `CUTOUT_ALLOW_FALLBACK=0` in production.  The model-free fallback is fine

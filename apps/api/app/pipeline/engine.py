@@ -23,7 +23,7 @@ log = logging.getLogger("pipeline")
 QA_FAIL_FLOOR = 5
 
 # Disk cache for identical renders: same photos + provider/model + style + format + quality + notes.
-CACHE_VERSION = "v5"
+CACHE_VERSION = "v6"
 CACHE_MAX_AGE_DAYS = 14  # the cache holds customer photos, so it must not grow or keep them for ever
 CACHE_DIR = settings.data_dir / "render_cache"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -126,6 +126,7 @@ def _render_once(
     roi_jpeg: bytes | None = None,
     roi_extra_images: list[bytes] | None = None,
     chain: list | None = None,
+    image_size: str | None = None,
 ) -> tuple[bytes, str]:
     """Try each provider that can make this look, in order, with retries on transient errors."""
     last_error = "no image provider is configured"
@@ -135,12 +136,13 @@ def _render_once(
             continue
         primary_img = (roi_jpeg or jpeg) if provider.uses_roi_crop else jpeg
         extras = (roi_extra_images if roi_extra_images is not None else extra_images) if provider.uses_roi_crop else extra_images
+        sized = {"image_size": image_size} if image_size and getattr(provider, "takes_image_size", False) else {}
         for attempt in range(3):
             try:
                 seed = random.randint(1, 2**31 - 1)
                 data = provider.render(
                     primary_img, prompt, aspect, style=style, jewellery_type=jewellery_type,
-                    seed=seed, extra_images=extras,
+                    seed=seed, extra_images=extras, **sized,
                 )
                 providers.record(provider.name, True)
                 return data, provider.name
@@ -209,7 +211,8 @@ def _strict_check(reference: bytes, output: bytes, extra_references: list[bytes]
 
 
 def _hybrid(prompt_for, prepared, extra_full: list[bytes], extra_roi: list[bytes], *, style: str,
-            jewellery_type: str, aspect: str, candidates: int) -> tuple[Candidate, int, str | None]:
+            jewellery_type: str, aspect: str, candidates: int,
+            image_size: str | None = None) -> tuple[Candidate, int, str | None]:
     """AI renders that must pass the strict check; otherwise the cut-out.
 
     Returns (picture, rounds, why it fell back to the cut-out or None).
@@ -225,7 +228,7 @@ def _hybrid(prompt_for, prepared, extra_full: list[bytes], extra_roi: list[bytes
     def make_candidate(prompt: str) -> Candidate:
         data, name = _render_once(
             prompt, prepared.jpeg_bytes, aspect, style, jewellery_type, extra_images=extra_full or None,
-            roi_jpeg=prepared.ai_jpeg_bytes, roi_extra_images=extra_roi or None, chain=chain,
+            roi_jpeg=prepared.ai_jpeg_bytes, roi_extra_images=extra_roi or None, chain=chain, image_size=image_size,
         )
         return Candidate(data, name, _strict_check(prepared.ai_jpeg_bytes, data, extra_roi or None, scene))
 
@@ -340,7 +343,7 @@ def generate(
     elif hybrid:
         best, attempts, fallback_reason = _hybrid(
             prompt_for, prepared, extra_full, extra_roi, style=style, jewellery_type=jewellery_type,
-            aspect=aspect, candidates=tier["candidates"],
+            aspect=aspect, candidates=tier["candidates"], image_size=tier["image_size"],
         )
     else:
         for attempt in range(max(1, settings.max_attempts)):
@@ -364,6 +367,7 @@ def generate(
                     extra_images=extra_full or None,
                     roi_jpeg=prepared.ai_jpeg_bytes,
                     roi_extra_images=extra_roi or None,
+                    image_size=tier["image_size"],
                 )
                 check = _check(provider_name, prepared.ai_jpeg_bytes, data, extra_references=extra_roi or None)
                 return Candidate(data, provider_name, check)

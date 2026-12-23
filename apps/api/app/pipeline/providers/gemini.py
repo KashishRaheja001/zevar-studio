@@ -54,6 +54,7 @@ def parse_response(data: dict) -> bytes:
 class GeminiProvider(ImageProvider):
     name = "gemini"
     uses_roi_crop = True
+    takes_image_size = True  # the engine passes the size the quality tier asks for
 
     def __init__(self, model: str | None = None, image_size: str | None = None):
         """Both default to the settings; the model test makes one instance per model."""
@@ -62,16 +63,28 @@ class GeminiProvider(ImageProvider):
     def available(self) -> bool:
         return bool(settings.gemini_api_key)
 
+    def render(self, image_jpeg: bytes, prompt: str, aspect_ratio: str, *, style: str, jewellery_type: str,
+               seed: int | None = None, extra_images: list[bytes] | None = None,
+               image_size: str | None = None) -> bytes:
+        return self.edit(image_jpeg, prompt, aspect_ratio, seed=seed, extra_images=extra_images, image_size=image_size)
+
     def edit(self, image_jpeg: bytes, prompt: str, aspect_ratio: str, *, seed: int | None = None,
-             extra_images: list[bytes] | None = None) -> bytes:
+             extra_images: list[bytes] | None = None, image_size: str | None = None) -> bytes:
         model = self._model or settings.gemini_image_model
+        # A size fixed for this instance wins, then GEMINI_IMAGE_SIZE, then what the quality tier asked for.
+        if self._image_size is not None:
+            size = self._image_size
+        else:
+            size = settings.gemini_image_size or image_size or ""
+        if model.startswith("gemini-2."):
+            size = ""  # these models draw one size only and reject the option
         url = f"{BASE}/{model}:generateContent"
         try:
             resp = httpx.post(
                 url,
                 headers={"x-goog-api-key": settings.gemini_api_key, "Content-Type": "application/json"},
                 json=build_request(image_jpeg, prompt, aspect_ratio, seed, extra_images=extra_images,
-                                   image_size=self._image_size),
+                                   image_size=size),
                 timeout=settings.provider_timeout,
             )
         except httpx.HTTPError as exc:
