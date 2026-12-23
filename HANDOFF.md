@@ -128,7 +128,33 @@ are framed close on models.
 
 **Tools:** `add_key.py`, `check_provider.py`, `try_provider.py`, `compare_models.py`.
 
-<!-- LATER-WORK -->
+## Later work: phone-photo detail and real backgrounds
+
+A second chat was still finishing this when the handover was written. It:
+
+- keeps the full detail of large phone photos (up to 50 megapixels, upload limit raised from 15 to 30 MB),
+- stops photo preparation from changing the metal colour,
+- uses your own background photos when you put them in `assets/backgrounds/<look>/*.jpg`.
+
+It was told to commit and push to `fix/image-pipeline` when its checks finish. **To see whether it did**, look for a
+commit about photo detail or backgrounds on that branch. If there is none:
+
+- on the computer where this was built, commit and push what is in the folder:
+
+```powershell
+git add -A
+```
+
+```powershell
+git commit -m "feat: keep phone-photo detail and allow real background photos"
+```
+
+```powershell
+git push fork fix/image-pipeline
+```
+
+- from anywhere else, the branch `wip/unfinished-work` on the fork holds a copy taken while it was still being edited.
+  Run the tests (section 2) before using it.
 
 ## 5. Test results
 
