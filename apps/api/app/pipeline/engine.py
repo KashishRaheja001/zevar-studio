@@ -13,7 +13,7 @@ from pathlib import Path
 from ..catalog import FORMAT_BY_KEY, QUALITY
 from ..config import settings
 from ..prompts import build_prompt, get_scene
-from . import postprocess, preprocess, qa
+from . import postprocess, preprocess, qa, scenes
 from . import providers
 from .providers import ProviderError, provider_chain
 
@@ -23,7 +23,7 @@ log = logging.getLogger("pipeline")
 QA_FAIL_FLOOR = 5
 
 # Disk cache for identical renders: same photos + provider/model + style + format + quality + notes.
-CACHE_VERSION = "v6"
+CACHE_VERSION = "v7"
 CACHE_MAX_AGE_DAYS = 14  # the cache holds customer photos, so it must not grow or keep them for ever
 CACHE_DIR = settings.data_dir / "render_cache"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -55,6 +55,7 @@ def _cache_key(inputs: list[bytes], jewellery_type: str, style: str, output_form
     h.update(quality.encode())
     h.update((notes or "").strip().encode())
     h.update(bytes([exact_piece]))
+    h.update(scenes.backdrop_signature(style).encode())  # nor may a newly approved background
     return h.hexdigest()[:20]
 
 
@@ -127,6 +128,7 @@ def _render_once(
     roi_extra_images: list[bytes] | None = None,
     chain: list | None = None,
     image_size: str | None = None,
+    detail_jpeg: bytes | None = None,
 ) -> tuple[bytes, str]:
     """Try each provider that can make this look, in order, with retries on transient errors."""
     last_error = "no image provider is configured"
@@ -135,6 +137,8 @@ def _render_once(
         if not provider.supports(style):
             continue
         primary_img = (roi_jpeg or jpeg) if provider.uses_roi_crop else jpeg
+        if detail_jpeg and getattr(provider, "uses_full_detail", False):
+            primary_img = detail_jpeg
         extras = (roi_extra_images if roi_extra_images is not None else extra_images) if provider.uses_roi_crop else extra_images
         sized = {"image_size": image_size} if image_size and getattr(provider, "takes_image_size", False) else {}
         for attempt in range(3):
@@ -188,9 +192,10 @@ NOT_FAITHFUL = (
 )
 
 
-def _cutout(style: str, jewellery_type: str, jpeg: bytes, aspect: str) -> Candidate:
+def _cutout(style: str, jewellery_type: str, jpeg: bytes, aspect: str, image_size: str | None = None) -> Candidate:
     """The exact-pixel render. Made from the customer's own photo, so only the local sanity check applies."""
-    data, name = _render_once("", jpeg, aspect, style, jewellery_type, chain=[providers._REGISTRY["cutout"]])
+    data, name = _render_once("", jpeg, aspect, style, jewellery_type, chain=[providers._REGISTRY["cutout"]],
+                              image_size=image_size)
     problem = qa._sanity(data)
     if problem:
         raise PipelineError(NOT_FAITHFUL) from RuntimeError(problem)
@@ -255,7 +260,7 @@ def _hybrid(prompt_for, prepared, extra_full: list[bytes], extra_roi: list[bytes
         log.info("match check rejected round %d: %s", attempt + 1, issues)
 
     if providers.exact_available(style):
-        return _cutout(style, jewellery_type, prepared.jpeg_bytes, aspect), attempt + 1, reason
+        return _cutout(style, jewellery_type, prepared.cutout_jpeg_bytes, aspect, image_size), attempt + 1, reason
     if not rendered and service_error is not None:
         raise service_error
     raise PipelineError(NOT_FAITHFUL)
@@ -339,7 +344,7 @@ def generate(
     fallback_reason: str | None = None
 
     if exact_piece:
-        best, attempts = _cutout(style, jewellery_type, prepared.jpeg_bytes, aspect), 1
+        best, attempts = _cutout(style, jewellery_type, prepared.cutout_jpeg_bytes, aspect, tier["image_size"]), 1
     elif hybrid:
         best, attempts, fallback_reason = _hybrid(
             prompt_for, prepared, extra_full, extra_roi, style=style, jewellery_type=jewellery_type,
@@ -368,6 +373,7 @@ def generate(
                     roi_jpeg=prepared.ai_jpeg_bytes,
                     roi_extra_images=extra_roi or None,
                     image_size=tier["image_size"],
+                    detail_jpeg=prepared.cutout_jpeg_bytes,
                 )
                 check = _check(provider_name, prepared.ai_jpeg_bytes, data, extra_references=extra_roi or None)
                 return Candidate(data, provider_name, check)

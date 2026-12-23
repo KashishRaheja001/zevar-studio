@@ -1,7 +1,6 @@
-// Phone photos are far larger than the pipeline uses (the server keeps at most 2048 px on the long side), so most of
-// each upload was thrown away on arrival. Shrink big ones in the browser first. The cap stays above 2048 so that the
-// server still does the final, higher-quality resize and fine stone detail is not lost to the browser's scaler.
-const MAX_SIDE = 2560;
+// Phone photos can be larger than anything we deliver, so shrink the very big ones in the browser first. The cap is the
+// server's own (DETAIL_SIDE in preprocess.py): the piece is cut from these pixels, so shrinking further loses stone detail.
+const MAX_SIDE = 4096;
 const MIN_SIDE = 400; // the server rejects photos with a shorter side than this
 
 export async function shrinkForUpload(file: File): Promise<File> {

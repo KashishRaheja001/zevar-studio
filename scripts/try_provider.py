@@ -52,6 +52,8 @@ def main() -> int:
             continue
         t0 = time.time()
         ref_main = prepared.ai_jpeg_bytes if provider.uses_roi_crop else prepared.jpeg_bytes
+        if provider.uses_full_detail:
+            ref_main = prepared.cutout_jpeg_bytes
         ref_extra = [e.ai_jpeg_bytes if provider.uses_roi_crop else e.jpeg_bytes for e in extras_prepared] or None
         try:
             data = provider.render(

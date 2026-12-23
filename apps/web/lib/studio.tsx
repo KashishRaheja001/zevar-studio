@@ -10,7 +10,7 @@ import { shrinkForUpload } from "./shrink";
 import type { Job, SiteConfig, User } from "./types";
 
 export const MAX_FILES = 10;
-export const MAX_MB = 15;
+export const MAX_MB = 30;
 
 export interface FileEntry {
   id: string; file: File; preview: string;
