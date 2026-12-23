@@ -50,13 +50,26 @@ Each look is a **recipe**: data that names the steps and the model for each step
 2. **Fix instead of redraw.** Today a rejected picture is redrawn from nothing. Instead, send the rejected picture, the
    customer's photo and the exact faults, and ask for only those faults to be corrected. Redraw when the piece is badly
    wrong. Same number of AI calls as today.
-3. **Draw at 2K.** Today the app takes the default 1K picture and enlarges it. For Gemini Nano Banana 3, 2K costs
-   $0.0504 instead of $0.0336.
+3. **Real detail up to 4K.** Today the app takes the default 1K picture and stretches it to 2048 or 3072 px. Instead: draw
+   at 2K, check, then enlarge to 4K with an AI upscaler (SeedVR, $0.001 per megapixel, about $0.013 for a 3072x4096
+   picture), and check again because an upscaler can invent stone detail. Compare with drawing at 4K directly.
 4. **A second AI company.** Bring the fal.ai connection up to date so it accepts several reference photos and today's edit
    models. If Google is down, raises prices or closes the account, one setting changes.
 5. **Cost record.** Save every AI call: look, model, price, seconds, passed or not. The admin page shows cost per accepted
    picture and pass rate per look and model.
 6. **Spending limit.** A daily limit. When it is reached, new AI jobs are refused before the customer is charged.
+
+### Models to test, with two photos of each piece
+
+| Model | Where | Price for one picture | Photos accepted |
+|---|---|---|---|
+| Gemini Nano Banana 3 | Google | $0.0504 at 2K, $0.113 at 4K | up to 14 in total |
+| Seedream 4.5 edit | fal.ai | $0.04, up to 4096 px (its page is inconsistent on the maximum) | 10 |
+| FLUX.2 pro edit | fal.ai | about $0.105 at 2K 3:4 with two photos | 9 |
+| Gemini 3 Pro Image | Google | $0.134 at 2K, $0.24 at 4K | up to 14 in total |
+
+Sources: https://aistudio.google.com/docs/pricing, https://aistudio.google.com/docs/image-generation and each model's page on
+fal.ai. `gemini-2.5-flash-image`, the current default, is limited to about 1K and is reported to shut down in March 2027.
 
 ## Video
 
@@ -70,7 +83,7 @@ Always start from a picture that already passed the check. Never go straight fro
 
 | Phase | What | Ready when |
 |---|---|---|
-| 0. Model test | Owner adds key and photos; run `scripts/compare_models.py` | A model is chosen per look |
+| 0. Model test | Extend `scripts/compare_models.py` to take 2-3 photos per piece and fal.ai models; owner adds keys and photos | A model is chosen per look |
 | 1. Picture engine | The six items above | Pass rate and cost per accepted picture are visible in admin |
 | 2. Workers and storage | Job list in Postgres, separate worker process, private signed picture links | Two workers never take the same job |
 | 3. Models and brand kit | AI-made men and women, saved poses; logo, colours, backgrounds; logo and text added by code | Same model looks the same across a set |
