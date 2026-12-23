@@ -17,7 +17,7 @@ export interface FileEntry {
   status: "uploading" | "ready" | "error" | "submitted";
   uploadId?: string; warnings?: string[]; qualityScore?: number; error?: string;
 }
-export interface Selection { type: string | null; style: string | null; format: string; quality: string }
+export interface Selection { type: string | null; style: string | null; format: string; quality: string; exact: boolean }
 export interface Card { job: Job; file?: FileEntry; extraFiles?: FileEntry[] }
 
 interface StudioState {
@@ -52,7 +52,7 @@ export function StudioProvider({ config, user: initialUser, children }: { config
   const router = useRouter();
   const { signOut, setUser: setSessionUser } = useSession();
   const [user, setUserState] = useState<User>(initialUser);
-  const [sel, setSel] = useState<Selection>({ type: null, style: null, format: "catalogue", quality: "standard" });
+  const [sel, setSel] = useState<Selection>({ type: null, style: null, format: "catalogue", quality: "standard", exact: false });
   const [notes, setNotes] = useState("");
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [cards, setCards] = useState<Card[]>([]);

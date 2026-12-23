@@ -116,6 +116,7 @@ export const createJobSchema = z.object({
   quality: z.enum(["standard", "premium"], {
     error: "Choose Standard or Premium quality.",
   }),
+  exact_piece: z.boolean().optional(),
   notes: z
     .string()
     .trim()

@@ -41,6 +41,10 @@ export interface SiteConfig {
   maintenance: { on: boolean; message: string } | null;
   jewellery_types: JewelleryType[];
   styles: Style[];
+  /** Looks that offer "Exact piece". Empty when AI is off or the cut-out is not installed. */
+  exact_piece_styles: string[];
+  /** Photos go to Google's AI with the current settings. */
+  google_ai: boolean;
   formats: Format[];
   quality: Record<string, QualityTier>;
   packages: Pack[];
@@ -66,6 +70,9 @@ export interface Job {
   style: string;
   output_format: string;
   quality: string;
+  exact_piece: boolean;
+  /** The exact cut-out replaced an AI picture that did not match closely enough. */
+  exact_fallback: boolean;
   extra_upload_ids?: string[];
   input_url: string;
   output_full_url: string | null;

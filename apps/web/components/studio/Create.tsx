@@ -6,7 +6,7 @@ import { api, downloadJob, mediaUrl } from "@/lib/api";
 import { createJobSchema, firstZodError } from "@/lib/schemas";
 import { aspectClassForFormat, CATEGORY_ASSETS, FORMAT_META, HERO_BEFORE_IMG, STYLE_ASSETS } from "@/lib/catalog-assets";
 import { plural, timeAgo } from "@/lib/format";
-import { MAX_FILES, MAX_MB, useStudio, type Card } from "@/lib/studio";
+import { MAX_FILES, MAX_MB, useStudio, type Card, type FileEntry } from "@/lib/studio";
 import type { Job } from "@/lib/types";
 import { Compare } from "@/components/Compare";
 import { BusyButton, ErrorText, Spinner } from "@/components/ui";
@@ -14,6 +14,12 @@ import { useToast } from "@/components/Toasts";
 import { useReport } from "./Report";
 
 type Step = 1 | 2 | 3 | 4 | 5;
+
+/** The looks made by the one-click set. */
+const SET_LOOKS = ["white", "macro", "flatlay", "closeup"];
+
+export const EXACT_FALLBACK_NOTE =
+  "Our AI version did not match your piece closely enough, so this is your exact piece on a clean background. It cost 1 credit.";
 
 const STEP_LABELS: Record<Step, string> = {
   1: "Upload photograph",
@@ -103,6 +109,10 @@ function Wizard() {
   const need = jobCount * tier.credits;
   const low = need > user.credits;
   const maintenance = !!config.maintenance?.on;
+  const exactLooks = config.exact_piece_styles ?? [];
+  const exact = sel.exact && !!sel.style && exactLooks.includes(sel.style);
+  const setLooks = SET_LOOKS.filter((key) => config.styles.some((s) => s.key === key && s.available !== false));
+  const setCost = setLooks.length * (config.quality.standard?.credits ?? 1);
 
   const typeLabel = config.jewellery_types.find((t) => t.key === sel.type)?.label ?? sel.type ?? "Necklace";
   const styleObj = config.styles.find((s) => s.key === sel.style);
@@ -140,90 +150,60 @@ function Wizard() {
     return parts.length ? parts.join(" · ") : null;
   }
 
-  async function generate() {
+  /** One job per photo (or one for a multi-angle group), for each look asked for. */
+  async function generate(looks: string[], quality: string, exactPiece: boolean) {
     setError("");
-    if (!readyFiles.length || !sel.type || !sel.style) return;
+    if (!readyFiles.length || !sel.type || !looks.length) return;
     if (tooManyForMulti) {
       setError("Multi-angle mode combines 2–3 photos of the same piece. Remove extras or turn it off for batch mode.");
       return;
     }
-    if (low) {
+    if (jobCount * looks.length * (config.quality[quality]?.credits ?? 1) > user.credits) {
       setError("You do not have enough credits for this generation.");
       return;
     }
     const noteText = composedNotes();
+    const photos = isMulti ? [{ file: readyFiles[0], extras: readyFiles.slice(1) }] : readyFiles.map((file) => ({ file, extras: [] as FileEntry[] }));
     setBusy(true);
     const started: Card[] = [];
-    const doneIds: string[] = [];
+    let problem = "";
 
-    if (isMulti) {
+    for (const { file, extras, look } of photos.flatMap((p) => looks.map((look) => ({ ...p, look })))) {
       const parsed = createJobSchema.safeParse({
-        upload_id: readyFiles[0].uploadId ?? "",
-        extra_upload_ids: readyFiles.slice(1).map((f) => f.uploadId ?? ""),
+        upload_id: file.uploadId ?? "",
+        extra_upload_ids: extras.map((f) => f.uploadId ?? ""),
         jewellery_type: sel.type,
-        style: sel.style,
+        style: look,
         output_format: sel.format,
-        quality: sel.quality,
+        quality,
+        exact_piece: exactPiece,
         notes: noteText,
       });
       if (!parsed.success) {
-        setBusy(false);
-        setError(firstZodError(parsed.error));
-        return;
+        problem = firstZodError(parsed.error);
+        break;
       }
       try {
         const job = await api.createJob(parsed.data);
-        for (const f of readyFiles) doneIds.push(f.id);
-        started.push({ job, file: readyFiles[0], extraFiles: readyFiles.slice(1) });
+        started.push({ job, file, extraFiles: extras });
       } catch (ex) {
-        const msg = ex instanceof Error ? ex.message : "Could not start the photo.";
-        setError(msg);
+        problem = ex instanceof Error ? ex.message : "Could not start the photo.";
         if ((ex as { status?: number }).status === 401) {
           redirectToLogin();
           return;
         }
-      }
-    } else {
-      for (const f of readyFiles) {
-        const parsed = createJobSchema.safeParse({
-          upload_id: f.uploadId ?? "",
-          jewellery_type: sel.type,
-          style: sel.style,
-          output_format: sel.format,
-          quality: sel.quality,
-          notes: noteText,
-        });
-        if (!parsed.success) {
-          setError(firstZodError(parsed.error));
-          break;
-        }
-        try {
-          const job = await api.createJob(parsed.data);
-          doneIds.push(f.id);
-          started.push({ job, file: f });
-        } catch (ex) {
-          const msg = ex instanceof Error ? ex.message : "Could not start the photo.";
-          setError(msg);
-          if ((ex as { status?: number }).status === 401) {
-            redirectToLogin();
-            return;
-          }
-          break;
-        }
+        break;
       }
     }
     setBusy(false);
+    setError(problem);
     if (started.length > 0) {
-      markSubmitted(doneIds);
+      markSubmitted(started.flatMap((c) => [c.file, ...(c.extraFiles ?? [])]).flatMap((f) => (f ? [f.id] : [])));
       startRun(started);
       void refreshUser();
-      toast(
-        isMulti
-          ? "Creating your multi-angle photo now."
-          : started.length === 1
-          ? "Creating your photo now."
-          : `Creating ${started.length} photos now.`
-      );
+      // The results replace this form, so a problem part-way through has to be shown here too.
+      if (problem) toast(problem, "error");
+      else toast(started.length > 1 ? `Creating ${started.length} photos now.` : isMulti ? "Creating your multi-angle photo now." : "Creating your photo now.");
     }
   }
 
@@ -336,6 +316,14 @@ function Wizard() {
               className="hidden"
             />
           </div>
+
+          {config.google_ai && (
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              {exactLooks.length > 0
+                ? "Photos are sent to Google's AI to make your picture, unless you choose Exact piece."
+                : "Photos are sent to Google's AI to make your picture."}
+            </p>
+          )}
 
           {pending.length > 0 && (
             <div className="grid grid-cols-1 gap-4">
@@ -590,7 +578,7 @@ function Wizard() {
                   key={st.key}
                   type="button"
                   disabled={!available}
-                  onClick={() => available && setSel((s) => ({ ...s, style: st.key }))}
+                  onClick={() => available && setSel((s) => ({ ...s, style: st.key, exact: s.exact && exactLooks.includes(st.key) }))}
                   className={`text-left rounded-md overflow-hidden flex flex-col transition-colors ${
                     !available
                       ? "bg-light-surface-container-low border border-light-outline-variant opacity-75 cursor-not-allowed"
@@ -633,6 +621,23 @@ function Wizard() {
               );
             })}
           </div>
+
+          {sel.style && exactLooks.includes(sel.style) && (
+            <label className="flex items-start gap-3 p-4 rounded-md border border-light-outline-variant bg-light-surface-container-lowest cursor-pointer">
+              <input
+                type="checkbox"
+                checked={exact}
+                onChange={(e) => { const on = e.target.checked; setSel((s) => ({ ...s, exact: on })); }}
+                className="mt-1"
+              />
+              <span className="flex flex-col gap-0.5">
+                <span className="font-title text-title-sm text-light-on-surface">Exact piece</span>
+                <span className="font-body text-body-sm text-light-on-surface-variant">
+                  Keeps your own photo&apos;s pixels on a clean background. Nothing is redrawn.
+                </span>
+              </span>
+            </label>
+          )}
 
           <div className="pt-4 border-t border-light-outline-variant flex items-center justify-between gap-4">
             <button
@@ -830,7 +835,7 @@ function Wizard() {
               <div className="flex items-center justify-between py-2 border-b border-light-outline-variant">
                 <div>
                   <span className="font-label text-label-md text-light-on-surface-variant block">Photography style</span>
-                  <span className="font-title text-title-sm text-light-on-surface">{styleLabel}</span>
+                  <span className="font-title text-title-sm text-light-on-surface">{styleLabel}{exact ? " · Exact piece" : ""}</span>
                 </div>
                 <button type="button" onClick={() => setStep(3)} className="font-label text-label-md text-light-secondary hover:underline">
                   Edit
@@ -883,11 +888,21 @@ function Wizard() {
                   busy={busy}
                   busyLabel="Starting generation..."
                   disabled={low || maintenance || readyFiles.length === 0}
-                  onClick={generate}
+                  onClick={() => generate(sel.style ? [sel.style] : [], sel.quality, exact)}
                   className="w-full text-center py-3.5 px-6 rounded bg-light-primary text-light-on-primary hover:bg-deep-charcoal/90 disabled:opacity-45 disabled:cursor-not-allowed font-label text-label-lg"
                 >
                   Generate studio photo
                 </BusyButton>
+                {jobCount === 1 && setLooks.length > 1 && (
+                  <button
+                    type="button"
+                    disabled={busy || maintenance || setCost > user.credits}
+                    onClick={() => generate(setLooks, "standard", false)}
+                    className="w-full text-center py-3 px-6 rounded border border-champagne-gold bg-light-surface-container-lowest hover:bg-light-surface-container disabled:opacity-45 disabled:cursor-not-allowed font-label text-label-lg text-light-on-surface"
+                  >
+                    Make all {setLooks.length} looks ({plural(setCost, "credit", "credits")})
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setStep(4)}
@@ -1009,6 +1024,7 @@ function ResultView() {
         style: job.style,
         output_format: job.output_format,
         quality: job.quality,
+        exact_piece: job.exact_piece,
         notes: null,
       });
       replaceCard(job.id, { job: next, file: card.file, extraFiles: card.extraFiles });
@@ -1021,6 +1037,7 @@ function ResultView() {
   }
 
   const completed = job.status === "completed" && !!job.output_full_url;
+  const oneSource = cards.every((c) => c.job.input_url === cards[0].job.input_url);
 
   return (
     <div className="max-w-6xl w-full mx-auto flex flex-col gap-8">
@@ -1077,7 +1094,7 @@ function ResultView() {
                   : "bg-light-surface-container-lowest text-light-on-surface border-light-outline-variant"
               }`}
             >
-              Photo {idx + 1}
+              {oneSource ? STYLE_ASSETS[c.job.style]?.label ?? c.job.style : `Photo ${idx + 1}`}
             </button>
           ))}
         </div>
@@ -1111,6 +1128,11 @@ function ResultView() {
         </div>
 
         <div className="lg:col-span-4 flex flex-col gap-5">
+          {completed && job.exact_fallback && (
+            <p className="p-3.5 rounded border border-light-warning bg-light-warning-container text-light-on-warning-container text-body-sm">
+              {EXACT_FALLBACK_NOTE}
+            </p>
+          )}
           <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-6 flex flex-col gap-3.5">
             <h2 className="font-title text-title-md text-light-on-surface pb-2 border-b border-light-outline-variant">
               Photoshoot details

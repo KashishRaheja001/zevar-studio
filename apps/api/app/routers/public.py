@@ -44,6 +44,7 @@ def config():
                    for st in STYLES],
         "exact_piece_styles": [st["key"] for st in STYLES if providers.hybrid_active()
                                and st["key"] not in off and providers.exact_available(st["key"])],
+        "google_ai": providers.hybrid_active() or any(p.name == "gemini" for p in providers.provider_chain()),
         "formats": FORMATS,
         "quality": QUALITY,
         "packages": site.packs(),
