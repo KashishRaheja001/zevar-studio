@@ -174,6 +174,12 @@ def _check(provider_name: str, reference: bytes, output: bytes, extra_references
     return qa.inspect(reference, output, extra_references=extra_references)
 
 
+def render_test(jpeg: bytes, prompt: str, aspect: str, style: str, jewellery_type: str) -> tuple[bytes, str]:
+    """One render with the providers a real job would use first, for the admin and command-line setup checks."""
+    chain = providers.reconstruction_chain() if providers.hybrid_active() else None
+    return _render_once(prompt, jpeg, aspect, style, jewellery_type, chain=chain)
+
+
 NOT_FAITHFUL = (
     "We could not reproduce this piece faithfully, so no credit was charged. "
     "Try a sharper photo with the piece clearly visible, or another look."

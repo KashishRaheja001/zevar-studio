@@ -104,7 +104,7 @@ def test_render() -> bool:
     prompt = build_prompt("necklace", "studio", "square", palette_names=["antique gold", "ruby red"])
     t0 = time.time()
     try:
-        data, name = engine._render_once(prompt, jpeg, "1:1", "studio", "necklace")
+        data, name = engine.render_test(jpeg, prompt, "1:1", "studio", "necklace")
     except engine.PipelineError as exc:
         bad(f"render failed: {exc.__cause__ or exc}")
         return False

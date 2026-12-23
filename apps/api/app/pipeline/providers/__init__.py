@@ -41,7 +41,8 @@ def status() -> dict:
     return {
         "primary": settings.provider,
         "fallback": settings.provider_fallback,
-        "chain": [p.name for p in provider_chain()],
+        "hybrid": hybrid_active(),
+        "chain": [p.name for p in (reconstruction_chain() if hybrid_active() else provider_chain())],
         "reconstruction_provider": settings.reconstruction_provider,
         "reconstruction_chain": [p.name for p in reconstruction_chain()],
         "configured": {name: p.available() for name, p in _REGISTRY.items()},
@@ -53,6 +54,11 @@ def status() -> dict:
 
 
 def _warning() -> str | None:
+    if hybrid_active():
+        if _REGISTRY["cutout"].available():
+            return None
+        return ("AI draws every look, but the cut-out is not installed, so pictures that fail the match check are refunded "
+                "and Exact piece is hidden. Run: python scripts/get_cutout_model.py")
     primary = _REGISTRY.get(settings.provider)
     if primary is None:
         return f"PROVIDER='{settings.provider}' is not recognised. Use cutout, gemini, fal or mock."

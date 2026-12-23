@@ -1,5 +1,12 @@
 # Jewellery image-quality pipeline
 
+> **Hybrid mode (December 2026).** With `GEMINI_API_KEY` set and `QA_ENABLED=1`, AI now draws every look and a strict
+> check (`qa.verify`) compares each picture with the customer's photo. A picture that fails twice is never delivered:
+> looks without a person fall back to the cut-out (1 credit), looks with a person fail and are refunded. Customers can
+> also choose **Exact piece** to go straight to the cut-out. Pick the AI model with `scripts/compare_models.py`.
+> Design: `docs/superpowers/specs/2026-12-23-hybrid-image-quality-design.md`. The cut-out-first advice below applies
+> only when hybrid is off.
+
 The product should use two different production paths.  Trying to make every
 look with a generative model is the main cause of changed stone counts, bent
 chains and invented details.

@@ -152,3 +152,18 @@ def test_no_key_behaves_as_before(hybrid, sample_jpeg, tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "gemini_api_key", "")
     res = _go(sample_jpeg, tmp_path)
     assert res.provider == "mock" and not hybrid.ai.prompts
+
+
+def test_admin_status_reports_hybrid_not_demo_mode(hybrid):
+    warning = providers.status()["warning"]
+    assert warning is None and providers.status()["hybrid"] is True
+
+
+def test_admin_status_says_when_the_cutout_is_missing(hybrid, monkeypatch):
+    monkeypatch.setattr(hybrid.cut, "available", lambda: False, raising=False)
+    assert "get_cutout_model.py" in providers.status()["warning"]
+
+
+def test_provider_test_uses_the_ai_in_hybrid(hybrid, sample_jpeg):
+    data, name = engine.render_test(sample_jpeg, "prompt", "1:1", "studio", "necklace")
+    assert name == "gemini" and hybrid.ai.prompts == ["prompt"]

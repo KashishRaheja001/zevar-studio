@@ -164,6 +164,7 @@ def test_provider_status_warnings(monkeypatch):
     monkeypatch.setattr(settings, "provider", "gemini")
     monkeypatch.setattr(settings, "gemini_api_key", "k")
     monkeypatch.setattr(settings, "qa_enabled", True)
+    monkeypatch.setattr(settings, "cutout_allow_fallback", True)  # otherwise it warns that the cut-out is missing
     assert providers.status()["warning"] is None
 
 
