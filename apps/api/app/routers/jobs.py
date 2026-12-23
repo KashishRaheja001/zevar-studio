@@ -26,6 +26,7 @@ class CreateJob(BaseModel):
     output_format: str = "catalogue"
     quality: str = "standard"
     notes: str | None = Field(default=None, max_length=300)
+    exact_piece: bool = False
 
 
 def _job_out(d: dict, extra_ids: list[str] | None = None) -> dict:
@@ -36,6 +37,8 @@ def _job_out(d: dict, extra_ids: list[str] | None = None) -> dict:
         "style": d["style"],
         "output_format": d["output_format"],
         "quality": d["quality"],
+        "exact_piece": bool(d["exact_piece"]),
+        "exact_fallback": bool(d["exact_fallback"]),
         "extra_upload_ids": extra_ids if extra_ids is not None else [],
         "input_url": d["input_url"],
         "output_full_url": d["output_full_url"],
@@ -111,7 +114,12 @@ def create_job(body: CreateJob, user: dict = Depends(current_user)):
         raise HTTPException(503, state["maintenance_message"] or "New photos are paused for a moment. Try again shortly.")
     if body.style in state["disabled_styles"]:
         raise HTTPException(422, "That look is not available right now. Choose another look.")
-    if not providers.supports_style(body.style):
+    if body.exact_piece:
+        if STYLE_BY_KEY[body.style]["needs_model"]:
+            raise HTTPException(422, "Exact piece works only for looks without a person.")
+        if not providers.exact_available(body.style):
+            raise HTTPException(422, "Exact piece is not available for this look right now.")
+    elif not providers.supports_style(body.style):
         raise HTTPException(422, "That look needs the AI renderer, which is not switched on yet. Choose another look.")
     if body.output_format not in FORMAT_BY_KEY:
         raise HTTPException(422, "Choose an output format.")
@@ -148,6 +156,7 @@ def create_job(body: CreateJob, user: dict = Depends(current_user)):
             style=body.style,
             output_format=body.output_format,
             quality=body.quality,
+            exact_piece=int(body.exact_piece),
             notes=(body.notes or "").strip() or None,
             status="queued",
             credits_used=cost,

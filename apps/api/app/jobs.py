@@ -94,6 +94,7 @@ def process_job(job_id: str) -> None:
                 notes=job["notes"],
                 out_dir=Path(work),
                 base_name=job_id[:12],
+                exact_piece=bool(job["exact_piece"]),
             )
             full_url = storage.upload_bytes(result.full_path.read_bytes(), f"{prefix}/full.webp", content_type="image/webp")
             thumb_url = storage.upload_bytes(result.thumb_path.read_bytes(), f"{prefix}/thumb.webp", content_type="image/webp")
@@ -113,8 +114,11 @@ def process_job(job_id: str) -> None:
                     duration_s=round(time.monotonic() - started, 2),
                     completed_at=datetime.now(timezone.utc).isoformat(),
                     error_message=None,
+                    exact_fallback=int(result.exact_fallback),
                 )
             )
+            if result.exact_fallback:  # same transaction: a finished job is never left overcharged
+                credits.keep_only(job_id, 1, session=session)
     except PipelineError as exc:
         _fail(job_id, str(exc), started)
     except Exception:  # noqa: BLE001
