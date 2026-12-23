@@ -178,3 +178,64 @@ def inspect(reference_jpeg: bytes, output: bytes, *, extra_references: list[byte
         return QAResult(score=score, passed=same and score >= settings.qa_min_score, issues=issues)
     except Exception as exc:  # noqa: BLE001 - QA must never break delivery
         return QAResult(score=None, passed=True, skipped=True, note=f"QA gate unavailable ({exc.__class__.__name__})")
+
+
+# ---------------------------------------------------------------- strict check (hybrid pipeline)
+
+class CheckUnavailable(RuntimeError):
+    """The vision model could not give a usable verdict. Callers must not treat this as a pass."""
+
+
+VERIFY_QUESTIONS = ("stone_count", "stone_colour", "metal_colour", "shape", "parts", "clean")
+
+VERIFY_PROMPT = """You are a strict quality inspector for a jewellery photography service.
+The first {ref_count} image(s) are the customer's reference photo(s) of a real piece of jewellery. The LAST image is a generated photo that must show THE SAME piece.
+Compare only the jewellery; ignore background, person, lighting and styling.
+
+Answer each with "yes" (it matches), "no" (it does not) or "unsure":
+- stone_count: the number and arrangement of stones and pearls is the same
+- stone_colour: stone, pearl and enamel colours are the same
+- metal_colour: metal colour and finish are the same
+- shape: overall design, proportions, chain or link pattern and motifs are the same
+- parts: nothing is missing and nothing was added
+- clean: no display stand, tag, stray hand, extra finger, melted metal, text or watermark
+
+Reply with JSON only:
+{{"score": <integer 0-10, 10 = indistinguishable piece>, "stone_count": "", "stone_colour": "", "metal_colour": "", "shape": "", "parts": "", "clean": "", "issues": [<short strings, max 4>]}}"""
+
+
+def verify(reference_jpeg: bytes, output: bytes, *, extra_references: list[bytes] | None = None) -> QAResult:
+    """Pass only when every question is answered well. Raises CheckUnavailable when there is no usable answer."""
+    problem = _sanity(output)
+    if problem:
+        return QAResult(score=0, passed=False, issues=[problem])
+
+    refs = [reference_jpeg, *(extra_references or [])]
+    parts: list[dict] = [{"text": VERIFY_PROMPT.format(ref_count=len(refs))}]
+    try:
+        for image in (*refs, output):
+            data = base64.b64encode(_jpeg(image, max_side=2048)).decode()
+            parts.append({"inline_data": {"mime_type": "image/jpeg", "data": data}})
+        resp = httpx.post(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{settings.gemini_qa_model}:generateContent",
+            headers={"x-goog-api-key": settings.gemini_api_key},
+            json={"contents": [{"parts": parts}],
+                  "generationConfig": {"responseMimeType": "application/json", "temperature": 0}},
+            timeout=60,
+        )
+        resp.raise_for_status()
+        text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+        match = re.search(r"\{.*\}", text, re.S)
+        reply = json.loads(match.group(0) if match else text)
+        score = float(reply["score"])
+        answers = {q: str(reply[q]).strip().lower() for q in VERIFY_QUESTIONS}
+        if any(a not in ("yes", "no", "unsure") for a in answers.values()):
+            raise ValueError("unknown answer")
+        notes = [str(i)[:140] for i in (reply.get("issues") or [])][:4]
+    except Exception as exc:  # noqa: BLE001 - any failure means "not checked"
+        raise CheckUnavailable(f"match check unavailable ({exc.__class__.__name__})") from exc
+
+    # Dense stone work can be impossible to count; that alone does not fail.
+    failed = [q for q, a in answers.items() if a == "no" or (a == "unsure" and q != "stone_count")]
+    issues = [f"{q.replace('_', ' ')} does not match" for q in failed] + notes
+    return QAResult(score=score, passed=not failed and score >= settings.qa_min_score, issues=issues[:6])
