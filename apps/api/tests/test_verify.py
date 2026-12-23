@@ -4,7 +4,7 @@ import json
 
 import httpx
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from app.config import settings
 from app.pipeline import qa
@@ -16,9 +16,7 @@ ALL_YES = dict(score=9, stone_count="yes", stone_colour="yes", metal_colour="yes
 def _png(flat: bool = False) -> bytes:
     img = Image.new("RGB", (600, 800), (200, 150, 60))
     if not flat:
-        for x in range(0, 600, 20):
-            for y in range(0, 800, 40):
-                img.putpixel((x, y), (10, 90, 70))
+        ImageDraw.Draw(img).ellipse((150, 200, 450, 600), fill=(10, 90, 70))
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
